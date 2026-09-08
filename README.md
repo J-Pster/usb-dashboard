@@ -26,6 +26,11 @@ The window opens frameless, always-on-top, with a modernized retro look
 small and read from a distance. The full visual system is documented in
 [`DESIGN.md`](./DESIGN.md).
 
+<p align="center">
+  <img src="./docs/screenshots/main.png" width="48%" alt="Main page: CPU, RAM, GPU, processes and Claude usage" />
+  <img src="./docs/screenshots/wakatime.png" width="48%" alt="WakaTime page: coding time today and top projects" />
+</p>
+
 ---
 
 ## Table of contents
