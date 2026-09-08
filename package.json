@@ -1,0 +1,53 @@
+{
+  "name": "usb-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dashboard de sistema em modo kiosk para a telinha USB secundaria (Electron)",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:dev": "electron . --dev",
+    "start:windowed": "electron . --windowed",
+    "dist": "electron-builder --win portable"
+  },
+  "keywords": [
+    "electron",
+    "kiosk",
+    "dashboard",
+    "hud"
+  ],
+  "author": "Joao Pster",
+  "license": "SEE LICENSE IN LICENSE",
+  "devDependencies": {
+    "electron": "^40.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "systeminformation": "^5.27.11"
+  },
+  "build": {
+    "appId": "com.joaop.usb-dashboard",
+    "productName": "USB Dashboard",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "usb-dashboard-portable.exe"
+    }
+  }
+}

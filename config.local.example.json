@@ -1,0 +1,8 @@
+{
+  "_comment": "Copie este arquivo para config.local.json (fica no .gitignore, nunca commitado). Todos os campos sao opcionais -- omita o que nao for usar.",
+  "linearApiKey": "lin_api_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "_linearApiKey_comment": "Alternativa: variavel de ambiente LINEAR_API_KEY em vez deste campo.",
+  "sentryOrg": "bidchex",
+  "sentryProject": "bidchex-backend",
+  "_sentry_comment": "Nao ha campo de chave pro Sentry: o widget usa o CLI `sentry`, ja autenticado nesta maquina (sessao propria em ~/.sentry/cli.db). Estes 2 campos so trocam qual org/projeto ele consulta."
+}

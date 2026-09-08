@@ -1,0 +1,28 @@
+# Dependencias
+node_modules/
+
+# Builds / empacotamento
+dist/
+out/
+release/
+*.asar
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Artefatos de sistema operacional / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Estado local de ferramentas
+.omc/
+.serena/
+.env
+.env.local
+
+# Segredos locais (ex: chave de API do Linear) -- nunca committar
+config.local.json
