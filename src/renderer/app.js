@@ -37,7 +37,7 @@
   const DEFAULT_PAGE = 'main';
   /**
    * Quanto tempo cada pagina fica visivel antes de trocar sozinha. A pagina
-   * principal (CPU/RAM/GPU/processos/Claude) tem mais coisa pra ler, entao
+   * principal (CPU/RAM/GPU/temperatura/Claude) tem mais coisa pra ler, entao
    * fica mais tempo em tela que as outras. Pagina sem entrada aqui usa
    * DEFAULT_PAGE_DURATION_MS.
    */

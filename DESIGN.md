@@ -21,9 +21,9 @@ Todo o tema vive em `src/renderer/styles.css`. Este arquivo é a explicação do
    (`4px 4px 0 0 var(--ink)`), sem blur. Isso é o que dá a sensação de
    "recorte"/ícone antigo em vez de UI moderna com profundidade suave.
 3. **Cada widget tem uma cor própria.** A cor não é decoração aleatória: ela
-   identifica o widget (mostarda = CPU, azul = RAM, coral = GPU, oliva =
-   processos, roxo = Claude) e aparece consistentemente na barra de título, no
-   ícone e na barra de progresso daquele card.
+   identifica o widget (mostarda = CPU, azul = RAM, coral = GPU, rosa =
+   temperatura, roxo = Claude) e aparece consistentemente na barra de título,
+   no ícone e na barra de progresso daquele card.
 4. **Estados de alerta mudam a cor da barra de título**, não o card inteiro.
    Âmbar para `warn`, vermelho para `critical`. Isso é lido rápido à
    distância, que é o requisito real da telinha pequena.
@@ -61,7 +61,7 @@ específico.
 | CPU               | `#e8a33d` (mostarda) | `src/renderer/widgets/cpu.js`          |
 | RAM               | `#4a90c4` (azul céu) | `src/renderer/widgets/memory.js`       |
 | GPU               | `#e8593f` (coral)    | `src/renderer/widgets/gpu.js`          |
-| Processos         | `#7a8c4a` (oliva)    | `src/renderer/widgets/processes.js`    |
+| Temperatura       | `#c45a8a` (rosa)     | `src/renderer/widgets/temperatures.js` |
 | Claude (uso)      | `#6f5b9e` (roxo)     | `src/renderer/widgets/claude-usage.js` |
 | Linear (tarefas)  | `#2f9e8f` (verde-azulado) | `src/renderer/widgets/linear.js`  |
 | WakaTime          | `#3f7f5f` (verde musgo)   | `src/renderer/widgets/wakatime.js` |

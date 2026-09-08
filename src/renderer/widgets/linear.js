@@ -6,7 +6,7 @@
  * pra configurar a API key).
  *
  * Fica na propria pagina (`page: 'tasks'`): a pagina principal (CPU/RAM/GPU/
- * processos/Claude) ja estava no limite confortavel de widgets, entao isso
+ * temperatura/Claude) ja estava no limite confortavel de widgets, entao isso
  * roda numa segunda tela que alterna automaticamente com a primeira.
  *
  * Layout proprio (nao reaproveita `createBigValue`/`.widget__footer`): a

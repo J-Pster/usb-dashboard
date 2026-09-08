@@ -40,12 +40,17 @@ const CLAUDE_USAGE_CACHE_PATH = path.join(
 
 /** Intervalos de coleta, em milissegundos, por collector. */
 const INTERVALS = {
-  /** CPU + RAM: barato, pode ser rapido. */
-  system: 1500,
+  /**
+   * CPU + RAM. O calculo de CPU roda `Win32_Processor.LoadPercentage` via
+   * PowerShell (spawn de processo) pra bater com o Gerenciador de Tarefas --
+   * ver comentario em `collectors/system.js`. 2s da folga confortavel pro
+   * spawn sem atrasar a fila de coleta.
+   */
+  system: 2000,
   /** GPU via nvidia-smi: spawn de processo, um pouco mais caro. */
   gpu: 2000,
-  /** Contagem de processos: consulta cara no Windows, intervalo maior. */
-  processes: 5000,
+  /** Temperaturas via LibreHardwareMonitor (HTTP local): leve, sem spawn. */
+  temperatures: 2000,
   /** Cache do Claude: muda a cada varios minutos, nao precisa correr. */
   claudeUsage: 30000,
   /** Linear: chamada de rede de verdade, mas o board muda rapido o bastante
@@ -63,6 +68,34 @@ const INTERVALS = {
  * o plugin do Claude Code ja usam. NUNCA escrevemos nesse arquivo, so lemos.
  */
 const WAKATIME_CONFIG_PATH = path.join(os.homedir(), '.wakatime.cfg');
+
+/**
+ * Config do widget de temperaturas. Le o servidor web embutido do
+ * LibreHardwareMonitor (Options > Remote Web Server > Run no proprio app --
+ * ver README) em vez do WMI: a partir da 0.9.5 o provider WMI do LHM esta
+ * quebrado (github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143),
+ * o servidor HTTP local continua funcionando normalmente.
+ *
+ * `SENSORS` mapeia os sensores desta maquina especifica (identificados pelo
+ * `SensorId` que o LHM devolve, ex. `/amdcpu/0/temperature/2`) pros rotulos
+ * mostrados no widget. Numa troca de placa-mae/CPU/GPU os ids mudam -- rode
+ * `curl http://localhost:8085/data.json` e ajuste esta lista.
+ */
+const TEMPERATURES = {
+  LHM_URL: 'http://localhost:8085/data.json',
+  // O widget so mostra media geral + pico (nao um medidor por sensor), entao
+  // da pra somar mais pontos aqui sem se preocupar em caber numa grade --
+  // quanto mais sensores, mais representativa a media "do computador todo".
+  SENSORS: [
+    { id: '/amdcpu/0/temperature/2', label: 'CPU' },
+    { id: '/gpu-nvidia/0/temperature/0', label: 'GPU' },
+    { id: '/gpu-nvidia/0/temperature/2', label: 'GPU Hot Spot' },
+    { id: '/lpc/nct6687d/0/temperature/1', label: 'Placa-mae' },
+    { id: '/lpc/nct6687d/0/temperature/2', label: 'VRM' },
+    { id: '/nvme/0/temperature/0', label: 'SSD 1' },
+    { id: '/nvme/1/temperature/0', label: 'SSD 2' }
+  ]
+};
 
 /**
  * Config do widget do Sentry (issues/alertas/monitors/feedback do projeto).
@@ -166,6 +199,7 @@ module.exports = {
   ENV_PATH,
   LINEAR_API_KEY_ENV,
   WAKATIME_CONFIG_PATH,
+  TEMPERATURES,
   SENTRY_DEFAULT_ORG,
   SENTRY_DEFAULT_PROJECT,
   WATCHDOG

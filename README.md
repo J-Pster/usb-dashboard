@@ -17,7 +17,7 @@
 
 A system dashboard built with Electron that runs full-screen, kiosk-style, on
 a secondary 960x640 USB display and shows an always-on HUD with CPU, RAM, GPU,
-running processes, Claude/Anthropic usage, Linear tasks, coding time
+overall system temperature, Claude/Anthropic usage, Linear tasks, coding time
 (WakaTime) and project health (Sentry), spread across 4 pages that rotate on
 their own. The theme switches to a dark palette outside working hours.
 
@@ -27,7 +27,7 @@ small and read from a distance. The full visual system is documented in
 [`DESIGN.md`](./DESIGN.md).
 
 <p align="center">
-  <img src="./docs/screenshots/main.png" width="48%" alt="Main page: CPU, RAM, GPU, processes and Claude usage" />
+  <img src="./docs/screenshots/main.png" width="48%" alt="Main page: CPU, RAM, GPU, temperature and Claude usage" />
   <img src="./docs/screenshots/wakatime.png" width="48%" alt="WakaTime page: coding time today and top projects" />
 </p>
 
@@ -44,6 +44,7 @@ small and read from a distance. The full visual system is documented in
 - [Linear widget (setup)](#linear-widget-setup)
 - [WakaTime widget (setup)](#wakatime-widget-setup)
 - [Sentry widget (setup)](#sentry-widget-setup)
+- [Temperature widget (setup)](#temperature-widget-setup)
 - [Night theme](#night-theme)
 - [Logs](#logs)
 - [Long-running robustness (`watchdog.js`)](#long-running-robustness-watchdogjs)
@@ -71,6 +72,10 @@ small and read from a distance. The full visual system is documented in
   PATH, for the project health widget. Without it, "unavailable" -- the app
   never manages any Sentry key itself, it only calls the CLI that's already
   logged in.
+- Optional: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
+  running with its Remote Web Server on, for the temperature widget (see
+  ["Temperature widget"](#temperature-widget-setup) below). Without it,
+  "unavailable".
 
 ## Running it
 
@@ -117,9 +122,9 @@ src/
     metrics-hub.js              runs the collectors and pushes data to the renderer
     collectors/
       index.js                collector registry
-      system.js                 CPU + RAM + temperature (systeminformation)
+      system.js                 CPU (WMI via PowerShell) + RAM (systeminformation)
       gpu.js                   GPU (nvidia-smi)
-      processes.js               process count (systeminformation)
+      temperatures.js             overall temperature (LibreHardwareMonitor HTTP)
       claude-usage.js             reads the Claude usage cache
       linear.js                    tasks assigned in Linear (Linear API)
       wakatime.js                   coding time today (WakaTime API)
@@ -210,7 +215,7 @@ The path lives in `CLAUDE_USAGE_CACHE_PATH`, in `src/main/config.js`.
 ## Pages and rotation
 
 The screen is small (960x640) and the main page's grid (CPU, RAM, GPU,
-processes, Claude) already uses the space comfortably -- instead of cramming
+temperature, Claude) already uses the space comfortably -- instead of cramming
 more widgets in there, new widgets can declare `page: 'some-id'` (see Linear
 below) and get their own page, which **rotates automatically** with the
 others.
@@ -328,6 +333,37 @@ are "bonus": if one specific endpoint fails, only that number turns into
 The collector polls every 2 minutes (`INTERVALS.sentry`) -- the heaviest of
 the collectors (spawns a CLI up to 4 times per cycle), but still negligible
 on a multi-minute interval.
+
+---
+
+## Temperature widget (setup)
+
+Shows the overall temperature of the machine: the average and the peak across
+several sensors (CPU, GPU, motherboard, VRM, SSDs). Windows doesn't expose any
+of that without third-party software, so the collector reads it from
+[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)'s
+built-in local web server instead of WMI -- the WMI provider has been broken
+since LHM 0.9.5 ([issue #2143](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143)).
+
+To enable it:
+
+1. Install LibreHardwareMonitor and run it (as Administrator -- most sensors
+   need elevated access on Windows).
+2. In the app: **Options -> Remote Web Server -> Run**. This serves a JSON
+   sensor tree at `http://localhost:8085/data.json`.
+3. Optionally, **Options -> Run On Windows Startup**, so it's already running
+   whenever the dashboard boots.
+
+Without it running, the widget shows "unavailable" -- everything else keeps
+working normally.
+
+The sensor list (`TEMPERATURES.SENSORS` in `src/main/config.js`) is hardcoded
+to the `SensorId`s this specific machine's hardware exposes (e.g.
+`/amdcpu/0/temperature/2`). On a different CPU/GPU/motherboard those ids
+change -- run `curl http://localhost:8085/data.json` and adjust the list.
+
+The collector polls every 2 seconds (`INTERVALS.temperatures`) -- it's a
+local HTTP call, no process spawn involved.
 
 ---
 
@@ -573,14 +609,11 @@ generating (see [`config.local.json` after packaging](#packaging)).
   WhatsApp Web carries an account-ban risk, so that route wasn't taken. The
   collector + widget + own-page structure is already in place to receive a
   safer data source in the future.
-- **Process count**: on Windows, `systeminformation` doesn't classify
-  processes as running/sleeping (returns zero), so the card only shows the
-  total.
 - **GPU**: only the first NVIDIA GPU is read. AMD/Intel cards aren't
   supported (the widget shows "unavailable").
-- **CPU temperature**: depends on a sensor exposed via WMI/ACPI. On many
-  desktops, without the motherboard vendor's software installed, this comes
-  back empty -- in that case the card only shows the threads, without "°C".
+- **Temperature**: depends on LibreHardwareMonitor running with its Remote
+  Web Server on (see ["Temperature widget"](#temperature-widget-setup)).
+  Without it, the card shows "unavailable" instead of a number.
 - **Linear**: the widget counts issues assigned to you
   (`viewer.assignedIssues`), not the whole team's board. Without a configured
   key, it shows "unavailable".

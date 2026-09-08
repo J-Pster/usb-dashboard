@@ -2,7 +2,7 @@
 
 const { systemCollector } = require('./system');
 const { gpuCollector } = require('./gpu');
-const { processesCollector } = require('./processes');
+const { temperaturesCollector } = require('./temperatures');
 const { claudeUsageCollector } = require('./claude-usage');
 const { linearCollector } = require('./linear');
 const { wakatimeCollector } = require('./wakatime');
@@ -30,7 +30,7 @@ const { sentryCollector } = require('./sentry');
 const collectors = [
   systemCollector,
   gpuCollector,
-  processesCollector,
+  temperaturesCollector,
   claudeUsageCollector,
   linearCollector,
   wakatimeCollector,

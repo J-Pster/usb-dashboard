@@ -345,7 +345,7 @@ body {
 /*
  * A telinha e mais larga que alta -- empilhar numero/barra/detalhe numa
  * coluna so desperdicava a dimensao que sobra (horizontal) e espremia a que
- * falta (vertical). CPU/RAM/GPU/Processos usam isso: numero grande na
+ * falta (vertical). CPU/RAM/GPU/Temperatura usam isso: numero grande na
  * esquerda (sozinho na coluna, pode ser enorme sem disputar altura com mais
  * nada), barra+detalhe empilhados numa coluna mais estreita na direita.
  */
@@ -371,8 +371,8 @@ body {
 /*
  * Telinha fisica de uns 5x4cm: qualquer texto pequeno vira ilegivel de perto.
  * O footer e o unico lugar de texto secundario nos cards de CPU/RAM/GPU/
- * processos, entao ele precisa ser grande o bastante pra ler igual ao numero
- * principal -- nao um detalhe discreto.
+ * Temperatura, entao ele precisa ser grande o bastante pra ler igual ao
+ * numero principal -- nao um detalhe discreto.
  */
 .widget__footer {
   font-size: 24px;
@@ -868,6 +868,52 @@ body {
   text-align: center;
   color: var(--text-faint);
   font-size: 18px;
+}
+
+/* --------------------------------------------------- widget de temperaturas */
+
+/* --------------------------------------------------- widget de temperatura */
+
+.temp-body {
+  justify-content: center;
+}
+
+.temp-stats {
+  display: flex;
+  gap: 12px;
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/* Atual + pico lado a lado -- mesmo formato do `.sentry-stat`. */
+.temp-stat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+}
+
+.temp-stat__value {
+  font-family: var(--font);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.temp-stat__label {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-faint);
+  text-transform: uppercase;
 }
 
 /* --------------------------------------------------------- widget do Sentry */
