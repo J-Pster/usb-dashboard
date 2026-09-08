@@ -1,144 +1,183 @@
-# usb-dashboard
+# USB Dashboard
 
-Dashboard de sistema em modo kiosk, feito em Electron, que roda em tela cheia na
-telinha USB secundaria (960x640) e mostra um HUD com CPU, RAM, GPU, processos,
-Claude/Anthropic, tarefas do Linear, tempo codando (WakaTime) e saude do
-projeto no Sentry, em 4 paginas que alternam sozinhas. Tema muda pra uma
-paleta escura fora do horario comercial.
+<p align="center">
+  <img src="https://img.shields.io/badge/Electron-40-47848F?logo=electron&logoColor=white" alt="Electron 40" />
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=nodedotjs&logoColor=white" alt="Node.js >=18" />
+  <img src="https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white" alt="Platform: Windows" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-2ea44f" alt="License: PolyForm Noncommercial 1.0.0" /></a>
+  <img src="https://img.shields.io/badge/status-personal%20project-lightgrey" alt="Status: personal project" />
+</p>
 
-A janela abre sem moldura, sempre no topo, tema retro modernizado (inspirado
-no Macintosh classico, com cor) e fontes grandes, porque a tela e pequena e a
-leitura e feita a distancia. O sistema visual completo esta documentado em
+<p align="center">
+  A retro-modern kiosk HUD that turns a spare secondary USB display into a
+  live dashboard for your machine, your workflow and your projects.
+</p>
+
+---
+
+A system dashboard built with Electron that runs full-screen, kiosk-style, on
+a secondary 960x640 USB display and shows an always-on HUD with CPU, RAM, GPU,
+running processes, Claude/Anthropic usage, Linear tasks, coding time
+(WakaTime) and project health (Sentry), spread across 4 pages that rotate on
+their own. The theme switches to a dark palette outside working hours.
+
+The window opens frameless, always-on-top, with a modernized retro look
+(Macintosh-classic inspired, in color) and large type, since the screen is
+small and read from a distance. The full visual system is documented in
 [`DESIGN.md`](./DESIGN.md).
 
 ---
 
-## Requisitos
+## Table of contents
 
-- Windows 11 (o app funciona em outros sistemas, mas a deteccao da telinha e os
-  dados de GPU foram calibrados nesta maquina)
-- Node.js 18+ (testado com v24)
-- Opcional: `nvidia-smi` no PATH, para o widget de GPU. Sem ele o widget mostra
-  "indisponivel" e o resto continua funcionando normalmente.
-- Opcional: uma API key do Linear, para o widget de tarefas (ver secao
-  ["Widget do Linear"](#widget-do-linear-configuracao) abaixo). Sem ela o
-  widget mostra "indisponivel" com a instrucao de como configurar.
-- Opcional: uma API key do WakaTime em `~/.wakatime.cfg` (o mesmo arquivo que
-  extensoes de editor/o plugin do Claude Code ja usam). Sem ele, "indisponivel".
-- Opcional: o CLI `sentry` (oficial) instalado, autenticado e no PATH, pra o
-  widget de saude do projeto. Sem ele, "indisponivel" -- nao gerenciamos
-  nenhuma key do Sentry no app, so chamamos o CLI ja logado.
+- [Requirements](#requirements)
+- [Running it](#running-it)
+- [Project structure](#project-structure)
+- [How the display is detected](#how-the-display-is-detected)
+- [Where the Claude usage data comes from](#where-the-claude-usage-data-comes-from)
+- [Pages and rotation](#pages-and-rotation)
+- [Linear widget (setup)](#linear-widget-setup)
+- [WakaTime widget (setup)](#wakatime-widget-setup)
+- [Sentry widget (setup)](#sentry-widget-setup)
+- [Night theme](#night-theme)
+- [Logs](#logs)
+- [Long-running robustness (`watchdog.js`)](#long-running-robustness-watchdogjs)
+- [Packaging](#packaging)
+- [Adding a new widget](#adding-a-new-widget)
+- [Starting with Windows](#starting-with-windows)
+- [Limitations and next steps](#limitations-and-next-steps)
+- [License](#license)
 
-## Como rodar
+---
 
-Duplo-clique em `start-dashboard.bat` (instala dependencias na primeira vez,
-se preciso, e sobe o app). Ou, pelo terminal:
+## Requirements
+
+- Windows 11 (the app works on other systems, but display detection and GPU
+  data were tuned on this machine)
+- Node.js 18+ (tested with v24)
+- Optional: `nvidia-smi` on the PATH, for the GPU widget. Without it the
+  widget shows "unavailable" and everything else keeps working normally.
+- Optional: a Linear API key, for the tasks widget (see
+  ["Linear widget"](#linear-widget-setup) below). Without it the widget shows
+  "unavailable" with instructions on how to configure it.
+- Optional: a WakaTime API key in `~/.wakatime.cfg` (the same file editor
+  extensions / the Claude Code plugin already use). Without it, "unavailable".
+- Optional: the official `sentry` CLI installed, authenticated and on the
+  PATH, for the project health widget. Without it, "unavailable" -- the app
+  never manages any Sentry key itself, it only calls the CLI that's already
+  logged in.
+
+## Running it
+
+Double-click `start-dashboard.bat` (installs dependencies on first run if
+needed, then starts the app). Or, from a terminal:
 
 ```bash
 npm install
 npm start
 ```
 
-Scripts disponiveis:
+Available scripts:
 
-| Script                   | O que faz                                                                 |
-| ------------------------ | ------------------------------------------------------------------------- |
-| `npm start`              | Modo kiosk: abre sem moldura na telinha USB (ou janela normal se nao achar) |
-| `npm run start:dev`      | Igual ao `start`, mas ja abre o DevTools                                   |
-| `npm run start:windowed` | Forca janela normal no monitor principal, para desenvolver sem a telinha    |
-| `npm run dist`           | Empacota um `.exe` portatil com `electron-builder` (ver secao [Empacotamento](#empacotamento)) |
+| Script                   | What it does                                                                |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `npm start`              | Kiosk mode: opens frameless on the USB screen (or a normal window if not found) |
+| `npm run start:dev`      | Same as `start`, but opens DevTools right away                              |
+| `npm run start:windowed` | Forces a normal window on the primary monitor, for developing without the screen |
+| `npm run dist`           | Packages a portable `.exe` with `electron-builder` (see [Packaging](#packaging)) |
 
-### Atalhos de teclado
+### Keyboard shortcuts
 
-Como a janela nao tem moldura, os atalhos sao a unica forma de controlar o app:
+Since the window has no frame, shortcuts are the only way to control the app:
 
-- `Esc` ou `Ctrl+Q` - fecha o app
-- `Ctrl+Shift+I` - abre/fecha o DevTools
-- `F5` ou `Ctrl+R` - recarrega a interface
-- `Espaco` - pausa/retoma a rotacao automatica de paginas
-- `Seta esquerda` / `Seta direita` - navega manualmente entre paginas (reinicia
-  o cronometro daquela pagina, entao ela nao pula sozinha logo em seguida)
+- `Esc` or `Ctrl+Q` -- quits the app
+- `Ctrl+Shift+I` -- opens/closes DevTools
+- `F5` or `Ctrl+R` -- reloads the UI
+- `Space` -- pauses/resumes automatic page rotation
+- `Left arrow` / `Right arrow` -- navigates pages manually (resets that
+  page's timer, so it won't jump on its own right after)
 
 ---
 
-## Estrutura
+## Project structure
 
 ```
 src/
-  main/                     processo main (unico lugar com acesso a Node/SO)
-    main.js                 janela kiosk, IPC, atalhos, reposicionamento, recuperacao de crash
-    config.js               bounds da telinha, caminhos e intervalos de coleta
-    channels.js             nomes dos canais IPC (fonte da verdade)
-    display.js              localiza a telinha entre os monitores
-    logger.js               log no console + arquivo (com rotacao)
-    metrics-hub.js          roda os collectors e empurra os dados ao renderer
+  main/                     main process (the only place with Node/OS access)
+    main.js                 kiosk window, IPC, shortcuts, repositioning, crash recovery
+    config.js                screen bounds, paths and collection intervals
+    channels.js               IPC channel names (source of truth)
+    display.js                 locates the USB screen among the monitors
+    logger.js                  console + file logging (with rotation)
+    metrics-hub.js              runs the collectors and pushes data to the renderer
     collectors/
-      index.js              registro dos collectors
-      system.js             CPU + RAM + temperatura (systeminformation)
-      gpu.js                GPU (nvidia-smi)
-      processes.js          contagem de processos (systeminformation)
-      claude-usage.js       le o cache de uso do Claude
-      linear.js             tarefas atribuidas no Linear (API do Linear)
-      wakatime.js           tempo codando hoje (API do WakaTime)
-      sentry.js             issues/alertas/crons/feedback (CLI `sentry`)
+      index.js                collector registry
+      system.js                 CPU + RAM + temperature (systeminformation)
+      gpu.js                   GPU (nvidia-smi)
+      processes.js               process count (systeminformation)
+      claude-usage.js             reads the Claude usage cache
+      linear.js                    tasks assigned in Linear (Linear API)
+      wakatime.js                   coding time today (WakaTime API)
+      sentry.js                      issues/alerts/crons/feedback (`sentry` CLI)
   preload/
-    preload.js              contextBridge: expoe apenas getSnapshot/onUpdate
+    preload.js                contextBridge: exposes only getSnapshot/onUpdate
   renderer/
-    index.html              estrutura da pagina, container de paginas e ordem dos scripts
-    styles.css              tema retro modernizado do HUD (ver DESIGN.md)
-    app.js                  registro de widgets, paginas, grid, distribuicao dos dados
-    widgets/                um arquivo por widget
+    index.html                 page structure, page container and script order
+    styles.css                   modernized retro HUD theme (see DESIGN.md)
+    app.js                        widget/page registry, grid, data distribution
+    widgets/                      one file per widget
 ```
 
-### Seguranca
+### Security
 
-O renderer roda com `contextIsolation: true`, `nodeIntegration: false` e
-`sandbox: true`. Ele nao tem `require`, `fs` nem `process`: recebe apenas
-objetos JSON prontos pelo canal IPC exposto no preload. Toda leitura de sistema
-acontece no processo main.
+The renderer runs with `contextIsolation: true`, `nodeIntegration: false` and
+`sandbox: true`. It has no `require`, `fs` or `process`: it only receives
+ready-made JSON objects through the IPC channel exposed in the preload. All
+system reads happen in the main process.
 
 ---
 
-## Como a telinha e detectada
+## How the display is detected
 
-O indice do monitor no array do Windows muda entre boots (depende de qual
-display sobe primeiro), entao o app **nunca** usa indice fixo. Em vez disso,
-`src/main/display.js` procura o monitor comparando com o alvo definido em
-`src/main/config.js`:
+The monitor's index in Windows' array changes between boots (depends on which
+display comes up first), so the app **never** uses a fixed index. Instead,
+`src/main/display.js` looks for the monitor by comparing it against the
+target defined in `src/main/config.js`:
 
 ```js
 const TARGET_DISPLAY = { x: 528, y: 1440, width: 960, height: 640 };
 ```
 
-A busca acontece em tres niveis, do criterio mais forte para o mais fraco:
+The search happens in three tiers, from strongest to weakest match:
 
-1. **Posicao + resolucao** batem (com tolerancia de 40px na posicao).
-2. Apenas a **resolucao** bate, ou seja, a telinha foi movida no arranjo de
-   monitores do Windows.
-3. Nada bate: o app abre numa **janela normal** centrada no monitor principal,
-   com moldura e redimensionavel. Ele nao quebra se a telinha estiver desligada.
+1. **Position + resolution** match (with 40px tolerance on position).
+2. Only the **resolution** matches, i.e. the screen was moved within Windows'
+   monitor arrangement.
+3. Nothing matches: the app opens in a **normal window**, centered on the
+   primary monitor, with a frame and resizable. It won't break if the USB
+   screen is off.
 
-Se voce trocar de telinha, basta ajustar `TARGET_DISPLAY`. Para descobrir os
-bounds novos, rode `npm run start:windowed`: quando o alvo nao e encontrado, o
-app imprime no console a lista completa de monitores detectados.
+If you swap displays, just adjust `TARGET_DISPLAY`. To find the new bounds,
+run `npm run start:windowed`: when the target isn't found, the app prints the
+full list of detected monitors to the console.
 
-O app tambem escuta `display-added`, `display-removed` e
-`display-metrics-changed`: se a telinha USB for desconectada e reconectada, a
-janela volta sozinha para a posicao certa.
+The app also listens for `display-added`, `display-removed` and
+`display-metrics-changed`: if the USB screen is unplugged and reconnected,
+the window moves back to the right spot on its own.
 
 ---
 
-## De onde vem o dado de uso do Claude
+## Where the Claude usage data comes from
 
-O app **nao** autentica na Anthropic e **nao** faz nenhuma chamada de rede. Ele
-apenas le, a cada 30 segundos, o cache local mantido por outra ferramenta
-(oh-my-claudecode):
+The app does **not** authenticate with Anthropic and does **not** make any
+network calls for this. It just reads, every 30 seconds, the local cache kept
+by another tool (oh-my-claudecode):
 
 ```
-C:\Users\<usuario>\.claude\claude-usage-cpe.cache.json
+C:\Users\<user>\.claude\claude-usage-cpe.cache.json
 ```
 
-Formato esperado:
+Expected format:
 
 ```json
 {
@@ -150,264 +189,264 @@ Formato esperado:
 }
 ```
 
-O parse e defensivo:
+Parsing is defensive:
 
-- as janelas sao identificadas pelo campo `label` (`5-hour` / `week`), nunca pela
-  posicao no array;
-- arquivo inexistente, JSON truncado (o cache pode ser lido no meio de uma
-  reescrita) ou campos faltando resultam em `--` na tela, sem derrubar o app;
-- o cabecalho do card mostra ha quanto tempo o cache foi atualizado, e o card
-  inteiro esmaece se o dado parar de chegar.
+- windows are identified by their `label` field (`5-hour` / `week`), never by
+  array position;
+- a missing file, truncated JSON (the cache can be read mid-rewrite) or
+  missing fields all fall back to `--` on screen, without crashing the app;
+- the card header shows how long ago the cache was updated, and the whole
+  card dims if data stops arriving.
 
-O caminho fica em `CLAUDE_USAGE_CACHE_PATH`, em `src/main/config.js`.
-
----
-
-## Paginas e rotacao
-
-A tela e pequena (960x640) e o grid da pagina principal (CPU, RAM, GPU,
-processos, Claude) ja usa o espaco confortavelmente -- em vez de espremer mais
-widgets ali, widgets novos podem declarar `page: 'algum-id'` (ver Linear
-abaixo) e ganham a propria pagina, que **alterna automaticamente** com as
-outras.
-
-Como funciona:
-
-- Cada `page` distinta vira um grid proprio, criado a primeira vez que um
-  widget declara essa `page`. Widgets sem `page` caem na pagina `'main'`.
-- **Cada pagina fica visivel por um tempo proprio**, nao um intervalo fixo
-  igual pra todas: `main` (5 widgets, mais coisa pra ler) fica 12s; `tasks`
-  (Linear), `coding` (WakaTime) e `errors` (Sentry) ficam 4-6s cada. Os
-  valores ficam em `PAGE_DURATIONS_MS`, em `src/renderer/app.js` -- uma
-  pagina sem entrada ali cai no `DEFAULT_PAGE_DURATION_MS`.
-- **Todos os widgets continuam recebendo updates o tempo todo**, mesmo na
-  pagina que nao esta visivel -- so a exibicao e escondida (`display: none`).
-  Ao rotacionar de volta pra uma pagina, o dado ja esta atualizado.
-- Os pontinhos na barra superior (`#page-dots`) mostram quantas paginas
-  existem e qual esta ativa. Com uma pagina so, os pontos ficam escondidos e
-  nada roda (nao ha por que alternar entre uma coisa so, nem faz sentido
-  registrar os atalhos de navegacao).
-- `Espaco` pausa/retoma a rotacao automatica (aparece um icone de pausa na
-  barra superior); `Seta esquerda`/`Seta direita` navegam manualmente e
-  reiniciam o cronometro da pagina pra qual voce foi.
+The path lives in `CLAUDE_USAGE_CACHE_PATH`, in `src/main/config.js`.
 
 ---
 
-## Widget do Linear (configuracao)
+## Pages and rotation
 
-O widget "LINEAR" mostra quantas issues estao atribuidas a voce no Linear (e
-quantas estao "em progresso" vs paradas em backlog/todo). E o **unico**
-collector que faz chamada de rede de verdade -- todos os outros so leem
-sensores locais ou um arquivo em disco.
+The screen is small (960x640) and the main page's grid (CPU, RAM, GPU,
+processes, Claude) already uses the space comfortably -- instead of cramming
+more widgets in there, new widgets can declare `page: 'some-id'` (see Linear
+below) and get their own page, which **rotates automatically** with the
+others.
 
-Pra ativar, escolha uma das tres opcoes (a chave nunca fica hardcoded nem
-commitada -- `.env` e `config.local.json` estao no `.gitignore`):
+How it works:
 
-**Opcao A - arquivo `.env`** (mais simples, recomendada):
+- Each distinct `page` becomes its own grid, created the first time a widget
+  declares that `page`. Widgets without a `page` fall into the `'main'` page.
+- **Each page stays visible for its own duration**, not one fixed interval
+  for all of them: `main` (5 widgets, more to read) stays for 12s; `tasks`
+  (Linear), `coding` (WakaTime) and `errors` (Sentry) stay 4-6s each. The
+  values live in `PAGE_DURATIONS_MS`, in `src/renderer/app.js` -- a page with
+  no entry there falls back to `DEFAULT_PAGE_DURATION_MS`.
+- **All widgets keep receiving updates all the time**, even on a page that
+  isn't visible -- only the display is hidden (`display: none`). When
+  rotating back to a page, its data is already up to date.
+- The dots in the top bar (`#page-dots`) show how many pages exist and which
+  one is active. With a single page, the dots stay hidden and nothing runs
+  (no reason to rotate between one thing, and navigation shortcuts wouldn't
+  make sense either).
+- `Space` pauses/resumes automatic rotation (a pause icon appears in the top
+  bar); `Left arrow`/`Right arrow` navigate manually and reset the timer of
+  the page you moved to.
 
-1. Copie `.env.example` para `.env` (na raiz do projeto).
-2. Preencha `LINEAR_API_KEY` com uma [Personal API Key](https://linear.app/settings/api)
-   gerada em Linear -> Settings -> Security & access -> API.
+---
 
-O app carrega `.env` sozinho na inicializacao (via `dotenv`, ver `main.js`).
+## Linear widget (setup)
 
-**Opcao B - variavel de ambiente** (util pra rodar via `start-dashboard.bat`
-sem depender de arquivo):
+The "LINEAR" widget shows how many issues are assigned to you in Linear (and
+how many are "in progress" vs. stuck in backlog/todo). It's the **only**
+collector that makes a real network call -- every other one only reads local
+sensors or a file on disk.
+
+To enable it, pick one of three options (the key is never hardcoded or
+committed -- `.env` and `config.local.json` are both in `.gitignore`):
+
+**Option A -- `.env` file** (simplest, recommended):
+
+1. Copy `.env.example` to `.env` (at the project root).
+2. Fill in `LINEAR_API_KEY` with a [Personal API Key](https://linear.app/settings/api)
+   generated in Linear -> Settings -> Security & access -> API.
+
+The app loads `.env` on its own at startup (via `dotenv`, see `main.js`).
+
+**Option B -- environment variable** (handy for running via
+`start-dashboard.bat` without depending on a file):
 
 ```
 setx LINEAR_API_KEY "lin_api_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
-(`setx` grava permanentemente no usuario do Windows; feche e reabra o
-terminal/atalho depois, pra ele pegar a variavel nova. Tem prioridade sobre o
-`.env`.)
+(`setx` writes it permanently to the Windows user; close and reopen the
+terminal/shortcut afterwards for it to pick up the new variable. Takes
+priority over `.env`.)
 
-**Opcao C - arquivo local:**
+**Option C -- local file:**
 
-1. Copie `config.local.example.json` para `config.local.json` (na raiz do projeto).
-2. Preencha `linearApiKey` com uma [Personal API Key](https://linear.app/settings/api)
-   gerada em Linear -> Settings -> Security & access -> API.
+1. Copy `config.local.example.json` to `config.local.json` (at the project
+   root).
+2. Fill in `linearApiKey` with a [Personal API Key](https://linear.app/settings/api)
+   generated in Linear -> Settings -> Security & access -> API.
 
-Sem nenhuma das duas, o card **nao** mostra "indisponivel": mostra dado de
-exemplo (mock, marcado como "dado de exemplo" no cabecalho do card), pra dar
-pra ver o widget funcionando (layout, cor, nivel de alerta) antes de
-configurar uma chave de verdade. So erro de verdade (chave configurada mas
-invalida, falha de rede) cai em "indisponivel" com o motivo.
+Without any of the three, the card does **not** show "unavailable": it shows
+sample data (mocked, marked "sample data" in the card header), so you can see
+the widget working (layout, color, alert level) before configuring a real
+key. Only a real error (a configured but invalid key, a network failure)
+falls back to "unavailable" with the reason.
 
 ---
 
-## Widget do WakaTime (configuracao)
+## WakaTime widget (setup)
 
-Mostra tempo codando hoje (destaque grande) + as linguagens e projetos mais
-usados no dia. Le a API key do arquivo de config **padrao** do proprio
-WakaTime:
+Shows coding time today (large highlight) plus the most-used languages and
+projects for the day. It reads the API key from WakaTime's own **default**
+config file:
 
 ```
 ~/.wakatime.cfg
 ```
 
-O mesmo arquivo que a extensao do editor e o plugin `claude-code-wakatime`
-(se instalado) ja usam -- se voce ja tem WakaTime configurado nesta maquina
-pra qualquer outra ferramenta, esse widget funciona sem nenhum passo extra.
-Sem o arquivo/chave, "indisponivel" com o caminho esperado no motivo.
+The same file the editor extension and the `claude-code-wakatime` plugin (if
+installed) already use -- if you already have WakaTime configured on this
+machine for any other tool, this widget works with no extra steps. Without
+the file/key, "unavailable" with the expected path in the reason.
 
-Collector consulta a cada 2 minutos (`INTERVALS.wakatime`).
+The collector polls every 2 minutes (`INTERVALS.wakatime`).
 
 ---
 
-## Widget do Sentry (configuracao)
+## Sentry widget (setup)
 
-Mostra 4 numeros (issues abertas / alertas configurados / cron monitors /
-feedback de usuario) + as issues nao resolvidas mais recentes do projeto.
+Shows 4 numbers (open issues / configured alerts / cron monitors / user
+feedback) plus the project's most recent unresolved issues.
 
-Diferente do Linear e do WakaTime, **nao ha nenhuma API key gerenciada pelo
-app**. O collector spawna o CLI oficial `sentry` (como o widget de GPU spawna
-`nvidia-smi`) -- ele ja cuida da propria autenticacao OAuth localmente. Pra
-esse widget funcionar:
+Unlike Linear and WakaTime, **no API key is managed by the app at all**. The
+collector spawns the official `sentry` CLI (the same way the GPU widget spawns
+`nvidia-smi`) -- it already handles its own OAuth authentication. For this
+widget to work you need:
 
-1. O CLI `sentry` instalado e no PATH.
-2. Autenticado (`sentry auth status` pra conferir; `sentry auth login` se
-   precisar).
+1. The `sentry` CLI installed and on the PATH.
+2. Authenticated (`sentry auth status` to check; `sentry auth login` if
+   needed).
 
-Org e projeto tem default (`bidchex` / `bidchex-backend`, em `src/main/config.js`),
-sobrescrevivel em `config.local.json`:
+Org and project have a fixed default (`bidchex` / `bidchex-backend`, in
+`src/main/config.js`), overridable in `config.local.json`:
 
 ```json
-{ "sentryOrg": "sua-org", "sentryProject": "seu-projeto" }
+{ "sentryOrg": "your-org", "sentryProject": "your-project" }
 ```
 
-Sem o CLI ou sem auth, "indisponivel" com o motivo. Alertas/crons/feedback
-sao "bonus": se um endpoint especifico falhar, so aquele numero vira `--`, o
-resto do card continua funcionando (mesmo padrao da temperatura da CPU).
+Without the CLI or auth, "unavailable" with the reason. Alerts/crons/feedback
+are "bonus": if one specific endpoint fails, only that number turns into
+`--`, the rest of the card keeps working (same pattern as CPU temperature).
 
-Collector consulta a cada 2 minutos (`INTERVALS.sentry`) -- e o mais pesado
-dos collectors (spawna um CLI ate 4 vezes por ciclo), mas ainda assim
-irrelevante num intervalo de minutos.
+The collector polls every 2 minutes (`INTERVALS.sentry`) -- the heaviest of
+the collectors (spawns a CLI up to 4 times per cycle), but still negligible
+on a multi-minute interval.
 
 ---
 
-## Tema noturno
+## Night theme
 
-Fora do horario definido em `NIGHT_START_HOUR`/`NIGHT_END_HOUR` (padrao:
-21h-7h), em `src/renderer/app.js`, o `<body>` ganha a classe `theme-night`,
-que troca só as 3 variáveis de cor base (`--cream`/`--paper`/`--ink`) em
-`styles.css` -- todo o resto do tema (cores de acento por widget, layout)
-usa essas variáveis por referência, então o tema inteiro se re-tinge sozinho.
-Checado a cada minuto.
+Outside the hours set in `NIGHT_START_HOUR`/`NIGHT_END_HOUR` (default:
+9pm-7am), in `src/renderer/app.js`, `<body>` gets the `theme-night` class,
+which only swaps the 3 base color variables (`--cream`/`--paper`/`--ink`) in
+`styles.css` -- the rest of the theme (per-widget accent colors, layout) uses
+those variables by reference, so the whole theme re-tints itself. Checked
+every minute.
 
-O collector consulta a API a cada 2 minutos (`INTERVALS.linear` em
-`src/main/config.js`) -- dado de tarefa nao muda segundo a segundo, e isso
-evita bater na API do Linear sem necessidade.
+The Linear collector polls the API every 2 minutes (`INTERVALS.linear` in
+`src/main/config.js`) -- task data doesn't change second to second, and this
+avoids hitting the Linear API unnecessarily.
 
 ---
 
 ## Logs
 
-O terminal continua recebendo os mesmos logs de sempre, mas agora eles tambem
-vao para um arquivo, porque a telinha roda por dias sem ninguem olhando o
-terminal:
+The terminal still gets the same logs as always, but now they also go to a
+file, because the screen runs for days with nobody watching the terminal:
 
 ```
 %APPDATA%\usb-dashboard\logs\app.log
 ```
 
-Rotacao simples: quando esse arquivo passa de ~2MB, vira `app.log.1` e um
-`app.log` novo comeca. Ve `src/main/logger.js`.
+Simple rotation: once that file passes ~2MB, it becomes `app.log.1` and a
+fresh `app.log` starts. See `src/main/logger.js`.
 
 ---
 
-## Robustez de execucao longa (`watchdog.js`)
+## Long-running robustness (`watchdog.js`)
 
-A telinha roda por dias sem ninguem olhando, entao alem do log em arquivo
-existe `src/main/watchdog.js`, cobrindo os cenarios que `uncaughtException` e
-o Task Scheduler sozinhos nao cobrem:
+The screen runs for days unattended, so on top of the file log there's
+`src/main/watchdog.js`, covering the scenarios `uncaughtException` and Task
+Scheduler alone don't:
 
-- **Crash nativo do processo main** (segfault, nao um erro de JS): o
-  `crashReporter` do Electron e ligado com `uploadToServer: false` -- os
-  minidumps ficam so em disco, em `app.getPath('crashDumps')`
-  (`%APPDATA%\usb-dashboard\Crashpad` no Windows). No boot seguinte, se
-  houver dump das ultimas 24h, o app.log ganha um aviso apontando a pasta.
-- **Processo travar sem sair** (deadlock, loop infinito): um heartbeat e
-  gravado a cada 30s em `%APPDATA%\usb-dashboard\watchdog-state.json`. No
-  boot seguinte, se o arquivo mostrar que a sessao anterior nao saiu de forma
-  limpa, o app.log registra ha quanto tempo o heartbeat parou de bater.
-- **GPU process caindo** (deixaria a telinha preta sem nenhum log): o app
-  escuta `child-process-gone` (evento que `render-process-gone` nao cobre) e
-  recarrega a janela quando o tipo e `GPU`.
-- **Loop de crash rapido**: se `uncaughtException`/`unhandledRejection`
-  disparar de novo dentro de 30s de uma saida anormal anterior, o contador
-  `crashStreak` (persistido no mesmo `watchdog-state.json`) sobe. A partir de
-  3 quedas rapidas seguidas, o auto-relaunch desiste (evita loop infinito
-  consumindo CPU) e so loga o motivo -- o Task Scheduler ainda cobre o
-  proximo logon. Depois de alguns minutos de pe sem cair, o contador zera.
-- **Leak de memoria lento**: a cada 5 minutos, `app.getAppMetrics()` soma a
-  memoria de todos os processos (main + renderer + GPU); acima de 500MB,
-  loga aviso.
-- **Relaunch preventivo diario** (4h da manha, horario local): `app.relaunch()`
-  + `app.exit()` numa janela de uso minimo, pra nao deixar um leak pequeno
-  acumular por dias seguidos. Conta como saida limpa, nao afeta o `crashStreak`.
+- **Native crash of the main process** (a segfault, not a JS error): the
+  Electron `crashReporter` is enabled with `uploadToServer: false` -- the
+  minidumps stay on disk only, in `app.getPath('crashDumps')`
+  (`%APPDATA%\usb-dashboard\Crashpad` on Windows). On the next boot, if there
+  is a dump from the last 24h, app.log gets a warning pointing at the folder.
+- **Process hanging without exiting** (deadlock, infinite loop): a heartbeat
+  is written every 30s to `%APPDATA%\usb-dashboard\watchdog-state.json`. On
+  the next boot, if the file shows the previous session didn't exit cleanly,
+  app.log records how long ago the heartbeat stopped.
+- **GPU process crashing** (would leave the screen black with no log at all):
+  the app listens for `child-process-gone` (an event `render-process-gone`
+  doesn't cover) and reloads the window when the type is `GPU`.
+- **Fast crash loop**: if `uncaughtException`/`unhandledRejection` fires again
+  within 30s of a previous abnormal exit, the `crashStreak` counter
+  (persisted in the same `watchdog-state.json`) goes up. After 3 fast crashes
+  in a row, auto-relaunch gives up (avoids an infinite CPU-burning loop) and
+  just logs the reason -- Task Scheduler still covers the next logon. After a
+  few minutes standing without falling over, the counter resets.
+- **Slow memory leak**: every 5 minutes, `app.getAppMetrics()` sums the
+  memory of every process (main + renderer + GPU); above 500MB, it logs a
+  warning.
+- **Preventive daily relaunch** (4am local time): `app.relaunch()` +
+  `app.exit()` during a low-usage window, so a small leak doesn't accumulate
+  over several days. Counts as a clean exit, doesn't affect `crashStreak`.
 
-Todas as constantes (limiar de memoria, hora do relaunch, janela de crash
-rapido etc.) ficam em `WATCHDOG` no `src/main/config.js`.
+All the constants (memory threshold, relaunch hour, fast-crash window, etc.)
+live in `WATCHDOG` in `src/main/config.js`.
 
 ---
 
-## Empacotamento
+## Packaging
 
 ```bash
 npm run dist
 ```
 
-Gera dois formatos em `dist/`, via `electron-builder`:
+Generates two formats in `dist/`, via `electron-builder`:
 
-- `dist\win-unpacked\USB Dashboard.exe` -- pasta com o app ja descompactado.
-  **E este o alvo usado pro inicio automatico** (ver secao abaixo): abre na
-  hora, sem autoextracao.
-- `dist\usb-dashboard-portable.exe` -- `.exe` unico e portatil (sem
-  instalador, sem admin), util pra copiar pra outra maquina. Ao rodar, ele se
-  autoextrai pra uma pasta nova em `%TEMP%` a CADA execucao -- por isso nao e
-  usado no inicio automatico: alem de mais lento, um antivirus pode escanear
-  (e as vezes atrasar/bloquear) um executavel novo em `%TEMP%` a cada boot,
-  de um jeito que nao acontece com um `.exe` parado sempre no mesmo lugar.
+- `dist\win-unpacked\USB Dashboard.exe` -- a folder with the app already
+  unpacked. **This is the target used for auto-start** (see the section
+  below): opens instantly, no self-extraction.
+- `dist\usb-dashboard-portable.exe` -- a single portable `.exe` (no
+  installer, no admin), handy for copying to another machine. When run, it
+  self-extracts to a new folder in `%TEMP%` on EVERY run -- that's why it's
+  not used for auto-start: besides being slower, antivirus software may scan
+  (and sometimes delay/block) a new executable in `%TEMP%` on every boot, in
+  a way that doesn't happen with a `.exe` that always sits in the same place.
 
-A config do build fica em `package.json` -> `"build"`. Nao ha assinatura de
-codigo nem auto-update configurados -- e um `.exe` simples pra uso pessoal
-nesta maquina.
+The build config lives in `package.json` -> `"build"`. There's no code
+signing or auto-update configured -- it's a simple `.exe` for personal use on
+this machine.
 
-### `config.local.json` (segredos) depois de empacotado
+### `config.local.json` (secrets) after packaging
 
-O `files` do build (`package.json`) so inclui `src/**` e `package.json` --
-`config.local.json` (chave do Linear etc.) nunca vai pro `app.asar` de
-proposito, pra nunca vazar segredo num `.exe` distribuido. Empacotado, o app
-procura `config.local.json` ao lado do `.exe` de verdade, nao mais na raiz do
-projeto:
+The build's `files` (`package.json`) only includes `src/**` and
+`package.json` -- `config.local.json` (Linear key, etc.) never goes into the
+`app.asar` on purpose, so a secret never leaks into a distributed `.exe`.
+Once packaged, the app looks for `config.local.json` next to the real `.exe`,
+no longer at the project root:
 
-- rodando via `win-unpacked`: coloque `config.local.json` dentro de
-  `dist\win-unpacked\` (mesma pasta do `USB Dashboard.exe`).
-- rodando via `usb-dashboard-portable.exe`: coloque `config.local.json` ao
-  lado do `.exe` portable (ex: direto em `dist\`) -- o electron-builder
-  exporta `PORTABLE_EXECUTABLE_DIR` apontando pra essa pasta estavel, mesmo
-  o app rodando de dentro do `%TEMP%`.
+- running via `win-unpacked`: put `config.local.json` inside
+  `dist\win-unpacked\` (same folder as `USB Dashboard.exe`).
+- running via `usb-dashboard-portable.exe`: put `config.local.json` next to
+  the portable `.exe` (e.g. directly in `dist\`) -- electron-builder exports
+  `PORTABLE_EXECUTABLE_DIR` pointing at that stable folder, even while the
+  app runs from inside `%TEMP%`.
 
-Em dev (`npm start`), continua sendo lido da raiz do projeto, como sempre.
+In dev (`npm start`), it's still read from the project root, as always.
 
 ---
 
-## Como adicionar um widget novo
+## Adding a new widget
 
-Os widgets sao independentes: cada um tem o proprio arquivo e o proprio ritmo de
-atualizacao. Adicionar um widget novo nao encosta nos existentes.
+Widgets are independent: each one has its own file and its own update
+cadence. Adding a new widget doesn't touch existing ones.
 
-### 1. Se o dado ainda nao existe, crie um collector
+### 1. If the data doesn't exist yet, create a collector
 
 `src/main/collectors/whatsapp.js`:
 
 ```js
 const whatsappCollector = {
-  id: 'whatsapp',          // vira o "source" do widget
-  intervalMs: 10000,       // ritmo proprio deste collector
+  id: 'whatsapp',          // becomes the widget's "source"
+  intervalMs: 10000,       // this collector's own cadence
   async collect() {
-    // devolva um objeto simples e serializavel
+    // return a plain, serializable object
     return { available: true, unread: 3 };
   }
 };
@@ -415,18 +454,19 @@ const whatsappCollector = {
 module.exports = { whatsappCollector };
 ```
 
-Registre em `src/main/collectors/index.js`, adicionando-o ao array `collectors`.
+Register it in `src/main/collectors/index.js`, adding it to the `collectors`
+array.
 
-Regras do contrato:
+Contract rules:
 
-- `collect()` nao deve lancar para erros esperados; devolva
-  `{ available: false, reason: '...' }` para a UI mostrar "indisponivel";
-- excecoes inesperadas sao capturadas pelo `MetricsHub`, que loga e mantem o
-  loop vivo;
-- cada collector roda em seu proprio ciclo encadeado, entao um collector lento
-  nao atrasa os outros nem se acumula.
+- `collect()` should not throw for expected errors; return
+  `{ available: false, reason: '...' }` so the UI shows "unavailable";
+- unexpected exceptions are caught by `MetricsHub`, which logs them and keeps
+  the loop alive;
+- each collector runs its own chained cycle, so a slow collector doesn't
+  delay the others or pile up.
 
-### 2. Crie o widget
+### 2. Create the widget
 
 `src/renderer/widgets/whatsapp.js`:
 
@@ -438,114 +478,114 @@ Regras do contrato:
   window.Dashboard.registerWidget({
     id: 'whatsapp',
     title: 'WHATSAPP',
-    source: 'whatsapp',    // id do collector
-    page: 'main',          // opcional: agrupa numa pagina (default 'main'); ver "Paginas e rotacao"
-    span: 1,               // 1 = meia largura, 2 = linha inteira
-    accent: '#25d366',     // cor do widget
-    staleAfterMs: 30000,   // opcional
+    source: 'whatsapp',    // collector id
+    page: 'main',          // optional: groups into a page (default 'main'); see "Pages and rotation"
+    span: 1,               // 1 = half width, 2 = full row
+    accent: '#25d366',     // widget color
+    staleAfterMs: 30000,   // optional
 
-    // monta o DOM uma unica vez
+    // build the DOM once
     mount(body, ui) {
-      value = ui.createBigValue('novas');
+      value = ui.createBigValue('new');
       body.appendChild(value.el);
     },
 
-    // recebe cada payload novo
+    // receives each new payload
     update(data, ctx) {
       value.set(utils.formatCount(data && data.unread));
-      ctx.setNote(data && data.available ? '' : 'indisponivel');
+      ctx.setNote(data && data.available ? '' : 'unavailable');
       ctx.setLevel(data && data.unread > 0 ? 'warn' : 'ok');
     }
   });
 })();
 ```
 
-### 3. Inclua o script em `src/renderer/index.html`
+### 3. Include the script in `src/renderer/index.html`
 
 ```html
 <script src="widgets/whatsapp.js"></script>
 ```
 
-Pronto. O grid se ajusta sozinho (2 colunas, linhas de altura igual).
+Done. The grid adjusts itself (2 columns, equal-height rows).
 
-### Recursos disponiveis para o widget
+### Resources available to a widget
 
 `window.Dashboard.ui`:
 
-- `el(tag, className, text)` - cria um elemento
-- `createBar()` - barra de progresso, devolve `{ el, set(percent) }`
-- `createBigValue(unit)` - numero grande com unidade, devolve `{ el, set(text) }`
-- `createSparkline(pointCount)` - mini-grafico de historico em blocos, devolve
-  `{ el, push(percent) }` (cada chamada entra pela direita, empurra o resto)
+- `el(tag, className, text)` -- creates an element
+- `createBar()` -- progress bar, returns `{ el, set(percent) }`
+- `createBigValue(unit)` -- large number with a unit, returns `{ el, set(text) }`
+- `createSparkline(pointCount)` -- mini history chart in blocks, returns
+  `{ el, push(percent) }` (each call enters from the right, pushing the rest)
 
 `window.Dashboard.utils`:
 
 - `formatGB`, `formatPercent`, `formatCount`
 - `formatClockTime(iso)`, `formatCountdown(iso)`, `parseDate(iso)`
-- `levelFor(percent, warnAt, criticalAt)` - devolve `'ok' | 'warn' | 'critical'`
+- `levelFor(percent, warnAt, criticalAt)` -- returns `'ok' | 'warn' | 'critical'`
 
-O `ctx` recebido no `update` tem `setLevel(level)` (muda a cor de alerta do card)
-e `setNote(texto)` (texto auxiliar no cabecalho).
+The `ctx` received in `update` has `setLevel(level)` (changes the card's
+alert color) and `setNote(text)` (helper text in the header).
 
 ---
 
-## Iniciar junto com o Windows
+## Starting with Windows
 
-Ja configurado via **Tarefa Agendada** (Task Scheduler), nao mais atalho na
-pasta Startup -- atalhos em `shell:startup` mostraram-se pouco confiaveis
-(Windows as vezes simplesmente nao dispara o item no boot/logon, sem erro
-nenhum registrado). A tarefa `usb-dashboard` roda com gatilho "ao fazer
-logon" (usuario `joaop`), com 15s de delay pra dar tempo do driver da telinha
-USB subir, e aponta pro **`dist\win-unpacked\USB Dashboard.exe`**, gerado por
-`npm run dist` -- ver secao [Empacotamento](#empacotamento).
+Already configured via a **Scheduled Task** (Task Scheduler), no longer a
+Startup-folder shortcut -- shortcuts in `shell:startup` turned out to be
+unreliable (Windows sometimes just doesn't fire the item on boot/logon, with
+no error logged at all). The `usb-dashboard` task runs on the "at logon"
+trigger (user `joaop`), with a 15s delay to give the USB screen's driver time
+to come up, and points at **`dist\win-unpacked\USB Dashboard.exe`**,
+generated by `npm run dist` -- see the [Packaging](#packaging) section.
 
-**Por que `win-unpacked` e nao o `.exe` portable:** o build tambem gera
-`dist\usb-dashboard-portable.exe`, mas esse formato se autoextrai pra uma
-pasta nova em `%TEMP%` a cada execucao. Isso ja causou inicio automatico
-falhando silenciosamente (sem erro no Task Scheduler, `LastTaskResult`
-aparentando sucesso, mas o app nunca aparecendo na telinha) -- provavelmente
-antivirus/SmartScreen escaneando um executavel novo em `%TEMP%` logo no
-logon, antes do resto do sistema estar totalmente de pe. `win-unpacked` roda
-sempre do mesmo lugar, sem extrair nada, entao nao tem esse problema.
+**Why `win-unpacked` and not the portable `.exe`:** the build also generates
+`dist\usb-dashboard-portable.exe`, but that format self-extracts to a new
+folder in `%TEMP%` on every run. This already caused auto-start to fail
+silently (no error in Task Scheduler, `LastTaskResult` looking successful,
+but the app never showing up on the screen) -- likely antivirus/SmartScreen
+scanning a brand-new executable in `%TEMP%` right at logon, before the rest
+of the system is fully up. `win-unpacked` always runs from the same place,
+without extracting anything, so it doesn't have this problem.
 
-Pra ver/editar a tarefa: `Win+R` -> `taskschd.msc` -> Biblioteca do
-Agendador de Tarefas -> `usb-dashboard`. Pra trocar o alvo ou remover o
-inicio automatico, edite ou apague a tarefa por la (ou via PowerShell:
+To view/edit the task: `Win+R` -> `taskschd.msc` -> Task Scheduler Library ->
+`usb-dashboard`. To change the target or remove auto-start, edit or delete
+the task there (or via PowerShell:
 `Get-ScheduledTask usb-dashboard | Unregister-ScheduledTask`).
 
-Se gerar um build novo (`npm run dist` de novo depois de mudar o codigo), a
-tarefa continua funcionando sem precisar reconfigurar nada -- ela aponta pro
-caminho fixo `dist\win-unpacked\USB Dashboard.exe`, que o build sempre
-sobrescreve no mesmo lugar. So lembre de copiar `config.local.json` de novo
-pra dentro de `dist\win-unpacked\` se `npm run dist` tiver apagado a pasta
-inteira antes de gerar (ver [`config.local.json` depois de
-empacotado](#empacotamento)).
+If you generate a new build (`npm run dist` again after changing the code),
+the task keeps working with no reconfiguration needed -- it points at the
+fixed path `dist\win-unpacked\USB Dashboard.exe`, which the build always
+overwrites in the same place. Just remember to copy `config.local.json` back
+into `dist\win-unpacked\` if `npm run dist` wiped the whole folder before
+generating (see [`config.local.json` after packaging](#packaging)).
 
 ---
 
-## Limitacoes e proximos passos
+## Limitations and next steps
 
-- **WhatsApp**: o widget de mensagens novas ainda nao existe -- WhatsApp Web
-  nao-oficial tem risco de ban da conta, entao nao foi essa a rota escolhida.
-  A estrutura de collector + widget + pagina propria ja esta pronta pra
-  receber uma fonte de dados mais segura no futuro.
-- **Contagem de processos**: no Windows o `systeminformation` nao classifica
-  processos em ativos/dormindo (retorna zero), entao o card mostra so o total.
-- **GPU**: apenas a primeira GPU NVIDIA e lida. Placas AMD/Intel nao sao
-  suportadas (o widget mostra "indisponivel").
-- **Temperatura da CPU**: depende de sensor exposto via WMI/ACPI. Em muitos
-  desktops, sem software do fabricante da placa-mae instalado, isso vem vazio
-  -- nesse caso o card so mostra as threads, sem o "°C".
-- **Linear**: o widget conta issues atribuidas a voce (`viewer.assignedIssues`),
-  nao o board do time inteiro. Sem chave configurada, mostra "indisponivel".
-- **Empacotamento**: `npm run dist` gera um `.exe` portatil sem assinatura de
-  codigo; o Windows/SmartScreen pode avisar "editor desconhecido" na primeira
-  execucao.
+- **WhatsApp**: the new-messages widget doesn't exist yet -- unofficial
+  WhatsApp Web carries an account-ban risk, so that route wasn't taken. The
+  collector + widget + own-page structure is already in place to receive a
+  safer data source in the future.
+- **Process count**: on Windows, `systeminformation` doesn't classify
+  processes as running/sleeping (returns zero), so the card only shows the
+  total.
+- **GPU**: only the first NVIDIA GPU is read. AMD/Intel cards aren't
+  supported (the widget shows "unavailable").
+- **CPU temperature**: depends on a sensor exposed via WMI/ACPI. On many
+  desktops, without the motherboard vendor's software installed, this comes
+  back empty -- in that case the card only shows the threads, without "°C".
+- **Linear**: the widget counts issues assigned to you
+  (`viewer.assignedIssues`), not the whole team's board. Without a configured
+  key, it shows "unavailable".
+- **Packaging**: `npm run dist` generates a portable `.exe` with no code
+  signing; Windows/SmartScreen may warn "unknown publisher" on first run.
 
 ---
 
-## Licenca
+## License
 
-[PolyForm Noncommercial 1.0.0](./LICENSE) -- uso livre para fins nao
-comerciais (pessoal, estudo, pesquisa, organizacoes sem fins lucrativos). Uso
-comercial requer licenca separada do autor.
+[PolyForm Noncommercial 1.0.0](./LICENSE) -- free to use for noncommercial
+purposes (personal, study, research, nonprofit organizations). Commercial use
+requires a separate license from the author.
