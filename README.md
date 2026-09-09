@@ -61,6 +61,14 @@ small and read from a distance. The full visual system is documented in
 - Windows 11 (the app works on other systems, but display detection and GPU
   data were tuned on this machine)
 - Node.js 18+ (tested with v24)
+- **[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor),
+  running with its Remote Web Server on.** This is a real dependency of this
+  setup, not an optional extra like the ones below: without it, the CPU
+  widget falls back to WMI, which reads noticeably higher than Task Manager
+  on CPUs with boost clocks (Turbo Boost/Precision Boost), and the
+  temperature widget shows "unavailable". See
+  ["Temperature widget"](#temperature-widget-setup) for install/config steps
+  and how it's kept running across reboots on this machine.
 - Optional: `nvidia-smi` on the PATH, for the GPU widget. Without it the
   widget shows "unavailable" and everything else keeps working normally.
 - Optional: a Linear API key, for the tasks widget (see
@@ -72,12 +80,6 @@ small and read from a distance. The full visual system is documented in
   PATH, for the project health widget. Without it, "unavailable" -- the app
   never manages any Sentry key itself, it only calls the CLI that's already
   logged in.
-- Optional: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
-  running with its Remote Web Server on, for the temperature widget **and**
-  for accurate CPU usage (see ["Temperature widget"](#temperature-widget-setup)
-  below). Without it, temperature shows "unavailable" and CPU usage falls
-  back to WMI, which reads noticeably higher than Task Manager on CPUs with
-  boost clocks.
 
 ## Running it
 
@@ -359,12 +361,14 @@ own WMI provider has been broken since 0.9.5
 
 To enable it:
 
-1. Install LibreHardwareMonitor and run it (as Administrator -- most sensors
-   need elevated access on Windows).
+1. Install LibreHardwareMonitor (`winget install LibreHardwareMonitor.LibreHardwareMonitor`)
+   and run it as Administrator -- most sensors need elevated access on
+   Windows.
 2. In the app: **Options -> Remote Web Server -> Run**. This serves a JSON
-   sensor tree at `http://localhost:8085/data.json`.
-3. Optionally, **Options -> Run On Windows Startup**, so it's already running
-   whenever the dashboard boots.
+   sensor tree at `http://localhost:8085/data.json`. Saved to LHM's own
+   config on change, so it's still on the next time LHM starts.
+3. **Options -> Run On Windows Startup**, so it's already running (elevated,
+   Remote Web Server on) whenever the dashboard boots -- see below.
 
 Without it running: the temperature widget shows "unavailable"; CPU usage
 silently falls back to WMI (see above), then to a ticks-based calculation if
@@ -378,6 +382,25 @@ change -- run `curl http://localhost:8085/data.json` and adjust them.
 
 The collector polls every 2 seconds (`INTERVALS.temperatures`) -- it's a
 local HTTP call, no process spawn involved.
+
+### Keeping LibreHardwareMonitor running across reboots
+
+Checking **Options -> Run On Windows Startup** inside LHM (step 3 above)
+doesn't add a Startup-folder shortcut -- it registers its own **Scheduled
+Task** (`LibreHardwareMonitor`, visible in `taskschd.msc`), triggered at
+logon, `RunLevel: Highest` (elevated, needed for sensor access), no manual
+Task Scheduler setup required. This is what actually keeps CPU/temperature
+readings accurate from the very first boot, before you'd have a chance to
+open the app by hand.
+
+To confirm it's set up (PowerShell):
+
+```powershell
+Get-ScheduledTask -TaskName LibreHardwareMonitor | Select-Object State
+```
+
+If it's missing or disabled, open LHM once and re-check **Options -> Run On
+Windows Startup**.
 
 ---
 
