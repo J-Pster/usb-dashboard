@@ -3,7 +3,8 @@
 const os = require('os');
 const { execFile } = require('child_process');
 const si = require('systeminformation');
-const { INTERVALS } = require('../config');
+const { INTERVALS, LHM } = require('../config');
+const { fetchSensorTree, indexSensorsByType } = require('./lhm-client');
 
 const CPU_LOAD_TIMEOUT_MS = 3000;
 const CPU_LOAD_ARGS = [
@@ -60,18 +61,35 @@ function round(value) {
 }
 
 /**
- * `si.currentLoad()` calcula a % de CPU a partir do delta de ticks de
- * `os.cpus()` (API `GetSystemTimes` do Windows). Em CPUs modernas com Turbo
- * Boost / escalonamento de frequencia, isso fica sistematicamente mais alto
- * que o Gerenciador de Tarefas -- a mesma maquina reportava 97% aqui contra
- * 57% la.
+ * Cadeia de fallback pra % de CPU, da leitura mais fiel pra mais rudimentar:
  *
- * `Win32_Processor.LoadPercentage` (WMI) e a MESMA fonte que o Gerenciador de
- * Tarefas usa, entao lemos ela via PowerShell em vez do calculo de ticks. Se
- * falhar (WMI indisponivel, politica bloqueando PowerShell etc.), caimos pro
- * calculo antigo em vez de mostrar "sem dado".
+ * 1. **LibreHardwareMonitor** (`LHM.CPU_LOAD_SENSOR_ID`, sensor "CPU Total"):
+ *    a mesma biblioteca especifica de CPU (AMD/Intel) que ferramentas tipo
+ *    Ryzen Master/HWiNFO usam. Testado ao vivo nesta maquina contra o
+ *    Gerenciador de Tarefas: e a fonte que mais bate.
+ * 2. **WMI** (`Win32_Processor.LoadPercentage`, via PowerShell): fica
+ *    sistematicamente mais alto que o Gerenciador de Tarefas em CPUs com
+ *    Turbo Boost/Precision Boost -- nesta maquina (Ryzen) chegava a reportar
+ *    88-99% enquanto o LHM (e o Gerenciador de Tarefas) mostravam 50-90% no
+ *    mesmo instante. Serve so de rede de seguranca se o LHM nao estiver
+ *    rodando.
+ * 3. **`si.currentLoad()`** (delta de ticks de `os.cpus()`, sem dependencia
+ *    externa nenhuma): pior dos tres (mesmo problema de Turbo Boost do WMI,
+ *    ver historico), mas sempre disponivel -- ultimo recurso se nem WMI
+ *    responder.
  */
 async function readCpuLoadPercent() {
+  try {
+    const tree = await fetchSensorTree();
+    const byId = indexSensorsByType(tree, 'Load');
+    const value = byId.get(LHM.CPU_LOAD_SENSOR_ID);
+    if (Number.isFinite(value)) {
+      return round(value);
+    }
+  } catch {
+    // segue pro fallback abaixo
+  }
+
   try {
     const stdout = await runPowerShell(CPU_LOAD_ARGS);
     const value = Number.parseFloat(String(stdout).trim());
@@ -79,7 +97,7 @@ async function readCpuLoadPercent() {
       return round(value);
     }
   } catch {
-    // segue pro fallback abaixo
+    // segue pro fallback final
   }
 
   try {

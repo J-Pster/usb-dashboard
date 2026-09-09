@@ -70,23 +70,35 @@ const INTERVALS = {
 const WAKATIME_CONFIG_PATH = path.join(os.homedir(), '.wakatime.cfg');
 
 /**
- * Config do widget de temperaturas. Le o servidor web embutido do
- * LibreHardwareMonitor (Options > Remote Web Server > Run no proprio app --
- * ver README) em vez do WMI: a partir da 0.9.5 o provider WMI do LHM esta
- * quebrado (github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143),
- * o servidor HTTP local continua funcionando normalmente.
+ * Config do LibreHardwareMonitor: le o servidor web embutido dele (Options >
+ * Remote Web Server > Run no proprio app -- ver README) em vez do WMI. Dois
+ * motivos pra WMI nao servir aqui:
  *
- * `SENSORS` mapeia os sensores desta maquina especifica (identificados pelo
- * `SensorId` que o LHM devolve, ex. `/amdcpu/0/temperature/2`) pros rotulos
- * mostrados no widget. Numa troca de placa-mae/CPU/GPU os ids mudam -- rode
- * `curl http://localhost:8085/data.json` e ajuste esta lista.
+ * 1. A partir da 0.9.5 o provider WMI do proprio LHM esta quebrado
+ *    (github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143) --
+ *    o servidor HTTP local continua funcionando normalmente.
+ * 2. `Win32_Processor.LoadPercentage` (a fonte que o collector de CPU usava
+ *    antes) fica sistematicamente mais alto que o Gerenciador de Tarefas
+ *    nesta maquina (Ryzen com boost) -- comparado ao vivo, WMI reportava
+ *    88-99% enquanto o LHM (que le os contadores certos via a lib especifica
+ *    de CPU AMD) reportava 50-90% no mesmo instante, mais perto do
+ *    Gerenciador de Tarefas. Ver `collectors/system.js`.
+ *
+ * `CPU_LOAD_SENSOR_ID` e `TEMPERATURE_SENSORS` mapeiam sensores desta maquina
+ * especifica (identificados pelo `SensorId` que o LHM devolve, ex.
+ * `/amdcpu/0/load/0`). Numa troca de placa-mae/CPU/GPU os ids mudam -- rode
+ * `curl http://localhost:8085/data.json` e ajuste.
  */
-const TEMPERATURES = {
-  LHM_URL: 'http://localhost:8085/data.json',
-  // O widget so mostra media geral + pico (nao um medidor por sensor), entao
-  // da pra somar mais pontos aqui sem se preocupar em caber numa grade --
-  // quanto mais sensores, mais representativa a media "do computador todo".
-  SENSORS: [
+const LHM = {
+  URL: 'http://localhost:8085/data.json',
+  // "CPU Total" -- mesma leitura de conjunto que o Gerenciador de Tarefas
+  // mostra, ao contrario do WMI (ver comentario acima).
+  CPU_LOAD_SENSOR_ID: '/amdcpu/0/load/0',
+  // O widget de temperatura so mostra media geral + pico (nao um medidor por
+  // sensor), entao da pra somar mais pontos aqui sem se preocupar em caber
+  // numa grade -- quanto mais sensores, mais representativa a media "do
+  // computador todo".
+  TEMPERATURE_SENSORS: [
     { id: '/amdcpu/0/temperature/2', label: 'CPU' },
     { id: '/gpu-nvidia/0/temperature/0', label: 'GPU' },
     { id: '/gpu-nvidia/0/temperature/2', label: 'GPU Hot Spot' },
@@ -199,7 +211,7 @@ module.exports = {
   ENV_PATH,
   LINEAR_API_KEY_ENV,
   WAKATIME_CONFIG_PATH,
-  TEMPERATURES,
+  LHM,
   SENTRY_DEFAULT_ORG,
   SENTRY_DEFAULT_PROJECT,
   WATCHDOG

@@ -73,9 +73,11 @@ small and read from a distance. The full visual system is documented in
   never manages any Sentry key itself, it only calls the CLI that's already
   logged in.
 - Optional: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
-  running with its Remote Web Server on, for the temperature widget (see
-  ["Temperature widget"](#temperature-widget-setup) below). Without it,
-  "unavailable".
+  running with its Remote Web Server on, for the temperature widget **and**
+  for accurate CPU usage (see ["Temperature widget"](#temperature-widget-setup)
+  below). Without it, temperature shows "unavailable" and CPU usage falls
+  back to WMI, which reads noticeably higher than Task Manager on CPUs with
+  boost clocks.
 
 ## Running it
 
@@ -122,7 +124,7 @@ src/
     metrics-hub.js              runs the collectors and pushes data to the renderer
     collectors/
       index.js                collector registry
-      system.js                 CPU (WMI via PowerShell) + RAM (systeminformation)
+      system.js                 CPU (LibreHardwareMonitor, WMI fallback) + RAM (systeminformation)
       gpu.js                   GPU (nvidia-smi)
       temperatures.js             overall temperature (LibreHardwareMonitor HTTP)
       claude-usage.js             reads the Claude usage cache
@@ -338,12 +340,22 @@ on a multi-minute interval.
 
 ## Temperature widget (setup)
 
-Shows the overall temperature of the machine: the average and the peak across
-several sensors (CPU, GPU, motherboard, VRM, SSDs). Windows doesn't expose any
-of that without third-party software, so the collector reads it from
-[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)'s
-built-in local web server instead of WMI -- the WMI provider has been broken
-since LHM 0.9.5 ([issue #2143](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143)).
+[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
+is used for two things:
+
+- The **TEMPERATURA** widget: average and peak across several sensors (CPU,
+  GPU, motherboard, VRM, SSDs). Windows doesn't expose any of that without
+  third-party software.
+- **CPU usage**, in the CPU widget. WMI's `Win32_Processor.LoadPercentage`
+  (the fallback, see [`system.js`](./src/main/collectors/system.js)) reads
+  noticeably higher than Task Manager on CPUs with boost clocks (Turbo
+  Boost/Precision Boost) -- LHM reads the CPU vendor-specific counters
+  (the same ones Ryzen Master/HWiNFO use), which tracks Task Manager
+  correctly.
+
+The collector reads LHM's built-in local web server instead of WMI -- LHM's
+own WMI provider has been broken since 0.9.5
+([issue #2143](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143)).
 
 To enable it:
 
@@ -354,13 +366,15 @@ To enable it:
 3. Optionally, **Options -> Run On Windows Startup**, so it's already running
    whenever the dashboard boots.
 
-Without it running, the widget shows "unavailable" -- everything else keeps
-working normally.
+Without it running: the temperature widget shows "unavailable"; CPU usage
+silently falls back to WMI (see above), then to a ticks-based calculation if
+even WMI fails -- it never shows "unavailable", just a less accurate number.
 
-The sensor list (`TEMPERATURES.SENSORS` in `src/main/config.js`) is hardcoded
-to the `SensorId`s this specific machine's hardware exposes (e.g.
+The sensor/counter ids (`LHM.CPU_LOAD_SENSOR_ID` and
+`LHM.TEMPERATURE_SENSORS` in `src/main/config.js`) are hardcoded to what this
+specific machine's hardware exposes (e.g. `/amdcpu/0/load/0`,
 `/amdcpu/0/temperature/2`). On a different CPU/GPU/motherboard those ids
-change -- run `curl http://localhost:8085/data.json` and adjust the list.
+change -- run `curl http://localhost:8085/data.json` and adjust them.
 
 The collector polls every 2 seconds (`INTERVALS.temperatures`) -- it's a
 local HTTP call, no process spawn involved.
