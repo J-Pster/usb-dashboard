@@ -44,7 +44,7 @@ small and read from a distance. The full visual system is documented in
 - [Linear widget (setup)](#linear-widget-setup)
 - [WakaTime widget (setup)](#wakatime-widget-setup)
 - [Sentry widget (setup)](#sentry-widget-setup)
-- [Temperature widget (setup)](#temperature-widget-setup)
+- [LibreHardwareMonitor widgets (setup)](#librehardwaremonitor-widgets-setup)
 - [Night theme](#night-theme)
 - [Logs](#logs)
 - [Long-running robustness (`watchdog.js`)](#long-running-robustness-watchdogjs)
@@ -63,14 +63,16 @@ small and read from a distance. The full visual system is documented in
 - Node.js 18+ (tested with v24)
 - **[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor),
   running with its Remote Web Server on.** This is a real dependency of this
-  setup, not an optional extra like the ones below: without it, the CPU
-  widget falls back to WMI, which reads noticeably higher than Task Manager
-  on CPUs with boost clocks (Turbo Boost/Precision Boost), and the
-  temperature widget shows "unavailable". See
-  ["Temperature widget"](#temperature-widget-setup) for install/config steps
-  and how it's kept running across reboots on this machine.
-- Optional: `nvidia-smi` on the PATH, for the GPU widget. Without it the
-  widget shows "unavailable" and everything else keeps working normally.
+  setup, not an optional extra like the ones below: it's the single source
+  for CPU, RAM, GPU/VRAM and temperature (one HTTP fetch per cycle covers all
+  four). Without it, CPU/RAM/GPU quietly fall back to WMI/`systeminformation`/
+  `nvidia-smi` (CPU reads noticeably higher than Task Manager on that path),
+  and the temperature widget shows "unavailable" (nothing to fall back to).
+  See ["LibreHardwareMonitor widgets"](#librehardwaremonitor-widgets-setup)
+  for install/config steps and how it's kept running across reboots on this
+  machine.
+- Optional: `nvidia-smi` on the PATH, as the GPU widget's fallback if LHM
+  isn't running. Without either, the widget shows "unavailable".
 - Optional: a Linear API key, for the tasks widget (see
   ["Linear widget"](#linear-widget-setup) below). Without it the widget shows
   "unavailable" with instructions on how to configure it.
@@ -126,9 +128,10 @@ src/
     metrics-hub.js              runs the collectors and pushes data to the renderer
     collectors/
       index.js                collector registry
-      system.js                 CPU (LibreHardwareMonitor, WMI fallback) + RAM (systeminformation)
-      gpu.js                   GPU (nvidia-smi)
-      temperatures.js             overall temperature (LibreHardwareMonitor HTTP)
+      hardware.js                CPU + RAM + GPU/VRAM + temperature, one LibreHardwareMonitor
+                                    fetch per cycle (WMI/systeminformation/nvidia-smi as
+                                    per-section fallback -- see "Temperature widget" below)
+      lhm-client.js                shared LibreHardwareMonitor HTTP client
       claude-usage.js             reads the Claude usage cache
       linear.js                    tasks assigned in Linear (Linear API)
       wakatime.js                   coding time today (WakaTime API)
@@ -340,24 +343,32 @@ on a multi-minute interval.
 
 ---
 
-## Temperature widget (setup)
+## LibreHardwareMonitor widgets (setup)
 
 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
-is used for two things:
+is the single source for four widgets -- CPU, RAM, GPU/VRAM and TEMPERATURA --
+all read from **one HTTP fetch per cycle** to LHM's built-in local web server
+(`fetchSensorTree()` in [`lhm-client.js`](./src/main/collectors/lhm-client.js),
+shared by the [`hardware.js`](./src/main/collectors/hardware.js) collector).
+Nothing here is optional-feeling by accident: Windows doesn't expose
+motherboard/VRM/SSD temperatures at all without third-party software, and the
+usual native sources for CPU/RAM/GPU turned out to be worse than LHM on this
+machine:
 
-- The **TEMPERATURA** widget: average and peak across several sensors (CPU,
-  GPU, motherboard, VRM, SSDs). Windows doesn't expose any of that without
-  third-party software.
-- **CPU usage**, in the CPU widget. WMI's `Win32_Processor.LoadPercentage`
-  (the fallback, see [`system.js`](./src/main/collectors/system.js)) reads
+- **CPU usage**: WMI's `Win32_Processor.LoadPercentage` (the fallback) reads
   noticeably higher than Task Manager on CPUs with boost clocks (Turbo
-  Boost/Precision Boost) -- LHM reads the CPU vendor-specific counters
-  (the same ones Ryzen Master/HWiNFO use), which tracks Task Manager
-  correctly.
+  Boost/Precision Boost) -- LHM reads the CPU vendor-specific counters (the
+  same ones Ryzen Master/HWiNFO use), which tracks Task Manager correctly.
+- **RAM**: `systeminformation` (the fallback) is accurate too on this
+  machine, LHM is just the same data point already sitting in the one fetch
+  this collector makes anyway.
+- **GPU/VRAM**: `nvidia-smi` (the fallback) is accurate too, same reasoning
+  as RAM -- one fetch instead of a second process spawn every cycle.
+- **Temperature**: no fallback exists -- Windows has nothing native for this.
 
-The collector reads LHM's built-in local web server instead of WMI -- LHM's
-own WMI provider has been broken since 0.9.5
-([issue #2143](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143)).
+LHM's own WMI provider has been broken since 0.9.5
+([issue #2143](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143)),
+which is why the collector talks to the HTTP server instead.
 
 To enable it:
 
@@ -370,18 +381,22 @@ To enable it:
 3. **Options -> Run On Windows Startup**, so it's already running (elevated,
    Remote Web Server on) whenever the dashboard boots -- see below.
 
-Without it running: the temperature widget shows "unavailable"; CPU usage
-silently falls back to WMI (see above), then to a ticks-based calculation if
-even WMI fails -- it never shows "unavailable", just a less accurate number.
+Without it running: CPU falls back to WMI, then to a ticks-based calculation
+if even WMI fails; RAM falls back to `systeminformation`; GPU/VRAM falls back
+to `nvidia-smi`. None of those three ever show "unavailable" for this reason
+alone, just a less accurate (CPU) or slightly slower-to-fetch (RAM/GPU)
+number. The temperature widget is the exception -- it shows "unavailable",
+since there's no fallback for it.
 
-The sensor/counter ids (`LHM.CPU_LOAD_SENSOR_ID` and
-`LHM.TEMPERATURE_SENSORS` in `src/main/config.js`) are hardcoded to what this
-specific machine's hardware exposes (e.g. `/amdcpu/0/load/0`,
-`/amdcpu/0/temperature/2`). On a different CPU/GPU/motherboard those ids
-change -- run `curl http://localhost:8085/data.json` and adjust them.
+The sensor/counter ids (`LHM.CPU_LOAD_SENSOR_ID`, `LHM.RAM_USED_SENSOR_ID`,
+`LHM.GPU_LOAD_SENSOR_ID`, `LHM.TEMPERATURE_SENSORS`, etc., all in
+`src/main/config.js`) are hardcoded to what this specific machine's hardware
+exposes (e.g. `/amdcpu/0/load/0`, `/ram/data/0`, `/gpu-nvidia/0/load/0`). On
+a different CPU/GPU/motherboard those ids change -- run
+`curl http://localhost:8085/data.json` and adjust them.
 
-The collector polls every 2 seconds (`INTERVALS.temperatures`) -- it's a
-local HTTP call, no process spawn involved.
+The collector polls every 2 seconds (`INTERVALS.hardware`) -- one local HTTP
+call per cycle; the fallback paths are the only ones that spawn a process.
 
 ### Keeping LibreHardwareMonitor running across reboots
 
@@ -649,8 +664,9 @@ generating (see [`config.local.json` after packaging](#packaging)).
 - **GPU**: only the first NVIDIA GPU is read. AMD/Intel cards aren't
   supported (the widget shows "unavailable").
 - **Temperature**: depends on LibreHardwareMonitor running with its Remote
-  Web Server on (see ["Temperature widget"](#temperature-widget-setup)).
-  Without it, the card shows "unavailable" instead of a number.
+  Web Server on (see ["LibreHardwareMonitor widgets"](#librehardwaremonitor-widgets-setup)).
+  Without it, the card shows "unavailable" instead of a number -- unlike
+  CPU/RAM/GPU, there's no native Windows fallback for this one.
 - **Linear**: the widget counts issues assigned to you
   (`viewer.assignedIssues`), not the whole team's board. Without a configured
   key, it shows "unavailable".

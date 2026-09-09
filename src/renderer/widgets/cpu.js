@@ -1,6 +1,6 @@
 'use strict';
 
-/** Widget de uso total da CPU. Alimentado pelo collector `system`. */
+/** Widget de uso total da CPU. Alimentado pelo collector `hardware`. */
 (function () {
   const { utils } = window.Dashboard;
 
@@ -11,7 +11,7 @@
   window.Dashboard.registerWidget({
     id: 'cpu',
     title: 'CPU',
-    source: 'system',
+    source: 'hardware',
     accent: '#e8a33d',
     icon:
       '<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="#e8a33d" stroke="#1c1a17" stroke-width="1.4"/><rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1" fill="#fff" stroke="#1c1a17" stroke-width="1.1"/>' +

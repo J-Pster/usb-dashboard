@@ -1,8 +1,6 @@
 'use strict';
 
-const { systemCollector } = require('./system');
-const { gpuCollector } = require('./gpu');
-const { temperaturesCollector } = require('./temperatures');
+const { hardwareCollector } = require('./hardware');
 const { claudeUsageCollector } = require('./claude-usage');
 const { linearCollector } = require('./linear');
 const { wakatimeCollector } = require('./wakatime');
@@ -28,9 +26,7 @@ const { sentryCollector } = require('./sentry');
  * - Excecoes inesperadas sao capturadas pelo runner e viram `{ error }`.
  */
 const collectors = [
-  systemCollector,
-  gpuCollector,
-  temperaturesCollector,
+  hardwareCollector,
   claudeUsageCollector,
   linearCollector,
   wakatimeCollector,

@@ -2,8 +2,8 @@
 
 /**
  * Widget de temperatura media do computador. Alimentado pelo collector
- * `temperatures` (LibreHardwareMonitor via HTTP local -- ver
- * `src/main/collectors/temperatures.js`), que faz a media de varios sensores
+ * `hardware` (LibreHardwareMonitor via HTTP local -- ver
+ * `src/main/collectors/hardware.js`), que faz a media de varios sensores
  * (CPU, GPU, placa-mae, VRM, SSDs).
  *
  * Duas caixas lado a lado (atual + pico) -- mesmo formato do `.sentry-stat`,
@@ -19,7 +19,7 @@
   window.Dashboard.registerWidget({
     id: 'temperatures',
     title: 'TEMPERATURA',
-    source: 'temperatures',
+    source: 'hardware',
     accent: '#c45a8a',
     staleAfterMs: 20000,
     icon:
@@ -40,22 +40,24 @@
     },
 
     update(data, ctx) {
-      if (!data || !data.available) {
+      const temperature = (data && data.temperature) || {};
+
+      if (!temperature.available) {
         currentStat.set(utils.NA);
         peakStat.set(utils.NA);
-        ctx.setNote((data && data.reason) || '');
+        ctx.setNote(temperature.reason || '');
         ctx.setLevel('ok');
         return;
       }
 
       ctx.setNote('');
-      currentStat.set(formatDegrees(data.average));
-      peakStat.set(formatDegrees(data.max));
+      currentStat.set(formatDegrees(temperature.average));
+      peakStat.set(formatDegrees(temperature.max));
 
       // GPU hot spot e afins rodam naturalmente mais quentes que CPU/RAM sob
       // carga sem ser alarmante -- limiares mais altos que o padrao (75/90)
       // pra nao piscar critico a toa.
-      ctx.setLevel(utils.levelFor(data.max, 80, 95));
+      ctx.setLevel(utils.levelFor(temperature.max, 80, 95));
     }
   });
 

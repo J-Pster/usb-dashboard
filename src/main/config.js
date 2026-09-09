@@ -41,16 +41,13 @@ const CLAUDE_USAGE_CACHE_PATH = path.join(
 /** Intervalos de coleta, em milissegundos, por collector. */
 const INTERVALS = {
   /**
-   * CPU + RAM. O calculo de CPU roda `Win32_Processor.LoadPercentage` via
-   * PowerShell (spawn de processo) pra bater com o Gerenciador de Tarefas --
-   * ver comentario em `collectors/system.js`. 2s da folga confortavel pro
-   * spawn sem atrasar a fila de coleta.
+   * CPU + RAM + GPU/VRAM + temperatura: um unico fetch por ciclo ao
+   * LibreHardwareMonitor (`collectors/hardware.js`), com fallback por secao
+   * (WMI/ticks pra CPU, `systeminformation` pra RAM, `nvidia-smi` pra GPU) se
+   * o LHM nao estiver rodando ou faltar algum sensor especifico. Fallback via
+   * spawn de processo, entao 2s da folga confortavel sem atrasar a fila.
    */
-  system: 2000,
-  /** GPU via nvidia-smi: spawn de processo, um pouco mais caro. */
-  gpu: 2000,
-  /** Temperaturas via LibreHardwareMonitor (HTTP local): leve, sem spawn. */
-  temperatures: 2000,
+  hardware: 2000,
   /** Cache do Claude: muda a cada varios minutos, nao precisa correr. */
   claudeUsage: 30000,
   /** Linear: chamada de rede de verdade, mas o board muda rapido o bastante
@@ -71,20 +68,22 @@ const WAKATIME_CONFIG_PATH = path.join(os.homedir(), '.wakatime.cfg');
 
 /**
  * Config do LibreHardwareMonitor: le o servidor web embutido dele (Options >
- * Remote Web Server > Run no proprio app -- ver README) em vez do WMI. Dois
- * motivos pra WMI nao servir aqui:
+ * Remote Web Server > Run no proprio app -- ver README) em vez do WMI/
+ * `systeminformation`/`nvidia-smi` -- fonte unica pra CPU, RAM, GPU/VRAM e
+ * temperatura (`collectors/hardware.js`), tudo no mesmo fetch por ciclo.
+ * Dois motivos pra WMI especificamente nao servir pra CPU:
  *
  * 1. A partir da 0.9.5 o provider WMI do proprio LHM esta quebrado
  *    (github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues/2143) --
  *    o servidor HTTP local continua funcionando normalmente.
- * 2. `Win32_Processor.LoadPercentage` (a fonte que o collector de CPU usava
- *    antes) fica sistematicamente mais alto que o Gerenciador de Tarefas
- *    nesta maquina (Ryzen com boost) -- comparado ao vivo, WMI reportava
- *    88-99% enquanto o LHM (que le os contadores certos via a lib especifica
- *    de CPU AMD) reportava 50-90% no mesmo instante, mais perto do
- *    Gerenciador de Tarefas. Ver `collectors/system.js`.
+ * 2. `Win32_Processor.LoadPercentage` (fallback de CPU se o LHM cair) fica
+ *    sistematicamente mais alto que o Gerenciador de Tarefas nesta maquina
+ *    (Ryzen com boost) -- comparado ao vivo, WMI reportava 88-99% enquanto o
+ *    LHM (que le os contadores certos via a lib especifica de CPU AMD)
+ *    reportava 50-90% no mesmo instante, mais perto do Gerenciador de
+ *    Tarefas.
  *
- * `CPU_LOAD_SENSOR_ID` e `TEMPERATURE_SENSORS` mapeiam sensores desta maquina
+ * Os `*_SENSOR_ID` e `TEMPERATURE_SENSORS` mapeiam sensores desta maquina
  * especifica (identificados pelo `SensorId` que o LHM devolve, ex.
  * `/amdcpu/0/load/0`). Numa troca de placa-mae/CPU/GPU os ids mudam -- rode
  * `curl http://localhost:8085/data.json` e ajuste.
@@ -94,6 +93,15 @@ const LHM = {
   // "CPU Total" -- mesma leitura de conjunto que o Gerenciador de Tarefas
   // mostra, ao contrario do WMI (ver comentario acima).
   CPU_LOAD_SENSOR_ID: '/amdcpu/0/load/0',
+  // Mesmo id da entrada "CPU" em `TEMPERATURE_SENSORS` abaixo -- duplicado
+  // aqui de proposito pra nao depender da ordem/existencia daquele array.
+  CPU_TEMP_SENSOR_ID: '/amdcpu/0/temperature/2',
+  RAM_USED_SENSOR_ID: '/ram/data/0',
+  RAM_AVAILABLE_SENSOR_ID: '/ram/data/1',
+  GPU_LOAD_SENSOR_ID: '/gpu-nvidia/0/load/0',
+  GPU_MEM_USED_SENSOR_ID: '/gpu-nvidia/0/smalldata/1',
+  GPU_MEM_TOTAL_SENSOR_ID: '/gpu-nvidia/0/smalldata/2',
+  GPU_TEMP_SENSOR_ID: '/gpu-nvidia/0/temperature/0',
   // O widget de temperatura so mostra media geral + pico (nao um medidor por
   // sensor), entao da pra somar mais pontos aqui sem se preocupar em caber
   // numa grade -- quanto mais sensores, mais representativa a media "do

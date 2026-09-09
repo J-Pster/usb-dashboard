@@ -1,9 +1,10 @@
 'use strict';
 
 /**
- * Widget de uso da GPU (NVIDIA), alimentado pelo collector `gpu` (nvidia-smi).
- * Se o nvidia-smi nao existir ou falhar, o widget mostra "--" e o motivo no
- * cabecalho, em vez de sumir.
+ * Widget de uso da GPU (NVIDIA), alimentado pelo collector `hardware`
+ * (LibreHardwareMonitor, com `nvidia-smi` como fallback -- ver
+ * `src/main/collectors/hardware.js`). Se nenhuma das duas fontes tiver dado,
+ * o widget mostra "--" e o motivo no cabecalho, em vez de sumir.
  */
 (function () {
   const { utils } = window.Dashboard;
@@ -15,7 +16,7 @@
   window.Dashboard.registerWidget({
     id: 'gpu',
     title: 'GPU',
-    source: 'gpu',
+    source: 'hardware',
     accent: '#e8593f',
     icon:
       '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="12" rx="1.5" fill="#e8593f" stroke="#1c1a17" stroke-width="1.4"/>' +
@@ -41,25 +42,25 @@
     },
 
     update(data, ctx) {
-      if (!data || !data.available) {
+      const gpu = (data && data.gpu) || {};
+
+      if (!gpu.available) {
         value.set(utils.NA);
         bar.set(0);
         footer.textContent = 'indisponivel';
-        ctx.setNote((data && data.reason) || '');
+        ctx.setNote(gpu.reason || '');
         ctx.setLevel('ok');
         return;
       }
 
       ctx.setNote('');
-      value.set(utils.formatPercent(data.percent));
-      bar.set(data.percent);
-      ctx.setLevel(utils.levelFor(data.percent));
+      value.set(utils.formatPercent(gpu.percent));
+      bar.set(gpu.percent);
+      ctx.setLevel(utils.levelFor(gpu.percent));
 
-      const parts = [
-        `VRAM ${utils.formatGB(data.memUsedBytes)} / ${utils.formatGB(data.memTotalBytes)} GB`
-      ];
-      if (Number.isFinite(data.temperature)) {
-        parts.push(`${Math.round(data.temperature)} C`);
+      const parts = [`VRAM ${utils.formatGB(gpu.memUsedBytes)} / ${utils.formatGB(gpu.memTotalBytes)} GB`];
+      if (Number.isFinite(gpu.temperature)) {
+        parts.push(`${Math.round(gpu.temperature)} C`);
       }
       footer.textContent = parts.join('  ·  ');
     }

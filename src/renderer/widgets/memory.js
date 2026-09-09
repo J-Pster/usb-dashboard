@@ -1,6 +1,6 @@
 'use strict';
 
-/** Widget de uso de RAM. Alimentado pelo mesmo collector `system` do CPU. */
+/** Widget de uso de RAM. Alimentado pelo mesmo collector `hardware` do CPU. */
 (function () {
   const { utils } = window.Dashboard;
 
@@ -11,7 +11,7 @@
   window.Dashboard.registerWidget({
     id: 'memory',
     title: 'RAM',
-    source: 'system',
+    source: 'hardware',
     accent: '#4a90c4',
     icon:
       '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="8" width="18" height="9" rx="1.2" fill="#4a90c4" stroke="#1c1a17" stroke-width="1.4"/>' +
