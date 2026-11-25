@@ -326,8 +326,8 @@ widget to work you need:
 2. Authenticated (`sentry auth status` to check; `sentry auth login` if
    needed).
 
-Org and project have a fixed default (`bidchex` / `bidchex-backend`, in
-`src/main/config.js`), overridable in `config.local.json`:
+Org and project come from `config.local.json` (there is no default in the
+code; without them the widget shows "unavailable"):
 
 ```json
 { "sentryOrg": "your-org", "sentryProject": "your-project" }

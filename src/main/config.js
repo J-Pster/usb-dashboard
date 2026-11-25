@@ -125,12 +125,12 @@ const LHM = {
  * Mesma logica do collector de GPU chamando `nvidia-smi` -- um binario local
  * ja configurado, sem token pra gerenciar no nosso lado.
  *
- * Org e projeto tem default fixo (a org/projeto que este dashboard foi feito
- * pra acompanhar), mas podem ser sobrescritos em `config.local.json`
- * (`sentryOrg` / `sentryProject`) sem precisar mexer em codigo.
+ * Org e projeto vem de `config.local.json` (`sentryOrg` / `sentryProject`),
+ * sem default no codigo: sem eles o widget fica "indisponivel" e diz o que
+ * configurar.
  */
-const SENTRY_DEFAULT_ORG = 'bidchex';
-const SENTRY_DEFAULT_PROJECT = 'bidchex-backend';
+const SENTRY_DEFAULT_ORG = null;
+const SENTRY_DEFAULT_PROJECT = null;
 
 /**
  * Segredos e overrides locais (chave do Linear, org/projeto do Sentry) vivem

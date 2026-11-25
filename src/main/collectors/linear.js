@@ -12,7 +12,8 @@ const { INTERVALS, LINEAR_API_KEY_ENV, LOCAL_CONFIG_PATH } = require('../config'
  * como a API key e resolvida sem nunca ficar hardcoded/commitada.
  *
  * Devolve os totais por coluna do board (abertas = Todo, em progresso = In
- * Progress, em teste = Ready for Testing + In Review), so do time BidChex e
+ * Progress, em teste = Ready for Testing + In Review), so do time em
+ * `linearTeamName` (config.local.json, opcional) e
  * so issues atribuidas a mim, mais uma lista curta (`issues`, top
  * ISSUE_LIST_LIMIT por prioridade) pra o widget mostrar tickets de verdade em
  * vez de so um numero -- a pagina do Linear tem a tela toda pra ela sozinha,
@@ -24,17 +25,20 @@ const REQUEST_TIMEOUT_MS = 8000;
 /** A lista de tickets so mostra essas colunas -- nunca Ready for Testing/In Review/Backlog/etc. */
 const LIST_COLUMN_NAMES = ['Todo', 'In Progress', 'Next'];
 
-/** So conta issues do time BidChex -- outros times atribuidos a mim ficam fora. */
-const TEAM_NAME = 'BidChex';
-
-const QUERY = `
-  query DashboardAssignedIssues {
+/**
+ * Filtro de time opcional: `linearTeamName` em config.local.json. Com ele, so
+ * conta issues desse time (outros times atribuidos a mim ficam fora); sem ele,
+ * conta todas as issues atribuidas a mim. O nome vai como variavel GraphQL,
+ * nunca interpolado no texto da query.
+ */
+function buildQuery(withTeam) {
+  return `
+  query DashboardAssignedIssues${withTeam ? '($teamName: String!)' : ''} {
     viewer {
       assignedIssues(
         first: 50
         filter: {
-          state: { type: { nin: ["completed", "canceled"] } }
-          team: { name: { eq: "${TEAM_NAME}" } }
+          state: { type: { nin: ["completed", "canceled"] } }${withTeam ? '\n          team: { name: { eq: $teamName } }' : ''}
         }
       ) {
         nodes {
@@ -47,6 +51,7 @@ const QUERY = `
     }
   }
 `;
+}
 
 const linearCollector = {
   id: 'linear',
@@ -65,7 +70,7 @@ const linearCollector = {
 
     let payload;
     try {
-      payload = await queryLinear(apiKey);
+      payload = await queryLinear(apiKey, await resolveTeamName());
     } catch (error) {
       return unavailable(String(error && error.message ? error.message : error));
     }
@@ -126,6 +131,17 @@ function topIssues(nodes) {
     }));
 }
 
+/** Le `linearTeamName` de config.local.json; null se ausente. Nunca lanca. */
+async function resolveTeamName() {
+  try {
+    const parsed = JSON.parse(await fs.readFile(LOCAL_CONFIG_PATH, 'utf8'));
+    const name = parsed && typeof parsed.linearTeamName === 'string' ? parsed.linearTeamName.trim() : '';
+    return name || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Le a API key da env var primeiro, depois de config.local.json. Nunca lanca. */
 async function resolveApiKey() {
   const fromEnv = process.env[LINEAR_API_KEY_ENV];
@@ -144,9 +160,11 @@ async function resolveApiKey() {
   }
 }
 
-function queryLinear(apiKey) {
+function queryLinear(apiKey, teamName) {
   return new Promise((resolve, reject) => {
-    const body = JSON.stringify({ query: QUERY });
+    const body = JSON.stringify(
+      teamName ? { query: buildQuery(true), variables: { teamName } } : { query: buildQuery(false) }
+    );
 
     const req = https.request(
       LINEAR_API_URL,

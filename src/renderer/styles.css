@@ -1019,7 +1019,7 @@ body {
 .sentry-item__id {
   /*
    * O id do Sentry inclui o slug do projeto inteiro (ex:
-   * "BIDCHEX-BACKEND-8J") -- pode ser bem mais largo que a metade da coluna
+   * "MY-PROJECT-BACKEND-8J") -- pode ser bem mais largo que a metade da coluna
    * no grid de 2 colunas. Encolhe e corta com reticencias (o selo de nivel
    * do lado NAO encolhe -- flex:0 0 auto -- entao ele sempre aparece
    * inteiro; e o id que cede espaco quando falta).

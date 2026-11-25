@@ -42,6 +42,9 @@ const sentryCollector = {
   async collect() {
     const org = await resolveConfigValue('sentryOrg', SENTRY_DEFAULT_ORG);
     const project = await resolveConfigValue('sentryProject', SENTRY_DEFAULT_PROJECT);
+    if (!org || !project) {
+      return unavailable('configure sentryOrg e sentryProject em config.local.json');
+    }
     const target = `${org}/${project}`;
 
     let issuesPayload;
