@@ -1,28 +1,12 @@
-# Dependencias
-node_modules/
-
-# Builds / empacotamento
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
 dist/
-out/
-release/
-*.asar
-
-# Logs
-logs/
-*.log
-npm-debug.log*
-
-# Artefatos de sistema operacional / editor
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Estado local de ferramentas
-.omc/
-.serena/
+build/
+*.egg-info/
 .env
-.env.local
-
-# Segredos locais (ex: chave de API do Linear) -- nunca committar
 config.local.json
+*.log

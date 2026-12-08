@@ -1,0 +1,16 @@
+[Unit]
+Description=USB Dashboard — Native Linux Secondary Display HUD
+After=graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Environment=GSK_RENDERER=cairo
+ExecStart=%h/.local/bin/usb-dashboard
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

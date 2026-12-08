@@ -1,0 +1,434 @@
+/*
+ * USB Dashboard — Retro-modern Macintosh System 6/7 HUD theme for GTK 4.
+ * Calibrated for a physical 70mm x 50mm (960x640 @2x) desk display.
+ * Dynamic sizes/paddings are computed at runtime by HudWindow from the actual
+ * monitor/window size so the HUD always fits 100% with zero overflow.
+ */
+
+window.hud-window {
+  background-color: #f6efdd;
+  color: #1c1a17;
+  font-family: "Space Grotesk", "Cantarell", sans-serif;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ---------------- Topbar (Classic Mac Menu Bar) ---------------- */
+
+.hud-topbar {
+  background-color: #fffaf0;
+  border-bottom: 3px solid #1c1a17;
+}
+
+.hud-brand-title {
+  font-weight: 700;
+  color: #1c1a17;
+}
+
+.hud-clock-time {
+  font-weight: 700;
+  color: #1c1a17;
+}
+
+.hud-clock-date {
+  font-weight: 600;
+  color: #6b645a;
+}
+
+.hud-pause-badge {
+  background-color: #1c1a17;
+  color: #fffaf0;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+/* ---------------- Pages & Desktop Stipple Grid ---------------- */
+
+.hud-page-grid {
+  background-color: #f6efdd;
+  background-image: radial-gradient(rgba(28, 26, 23, 0.085) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+/* ---------------- Retro Widget Card ---------------- */
+
+.retro-card {
+  background-color: #fffaf0;
+  border: 3px solid #1c1a17;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0px 0px #1c1a17;
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+              border-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.retro-card.is-critical {
+  border-color: #d64545;
+  box-shadow: 4px 4px 0px 0px #8f2626;
+}
+
+.retro-card.is-stale {
+  opacity: 0.52;
+}
+
+.retro-card-head {
+  border-bottom: 3px solid #1c1a17;
+  border-radius: 9px 9px 0px 0px;
+  background-color: #6f5b9e;
+  transition: background-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
+              opacity 160ms ease-out;
+}
+
+.retro-card-head.is-pulse {
+  opacity: 0.35;
+}
+
+.retro-card-icon-badge {
+  background-color: #fffaf0;
+  border: 1.5px solid #1c1a17;
+  border-radius: 5px;
+  padding: 2px;
+}
+
+/* Per-widget flat accent colors (DESIGN.md) */
+.accent-cpu .retro-card-head          { background-color: #e8a33d; }
+.accent-memory .retro-card-head       { background-color: #2f74ad; }
+.accent-gpu .retro-card-head          { background-color: #e8593f; }
+.accent-temp .retro-card-head         { background-color: #c45a8a; }
+.accent-claude .retro-card-head       { background-color: #6f5b9e; }
+.accent-antigravity .retro-card-head  { background-color: #2b7cd3; }
+.accent-ai .retro-card-head           { background-color: #4665b8; }
+.accent-linear .retro-card-head       { background-color: #2f9e8f; }
+.accent-wakatime .retro-card-head     { background-color: #3f7f5f; }
+.accent-sentry .retro-card-head       { background-color: #8a4a9e; }
+
+/* Alert overrides (only titlebar color + critical border) */
+.retro-card.is-warn .retro-card-head     { background-color: #e8a33d; }
+.retro-card.is-critical .retro-card-head { background-color: #d64545; }
+
+.retro-card-title {
+  font-weight: 700;
+  color: #fffaf0;
+  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.28);
+}
+
+.retro-card-note {
+  font-weight: 600;
+  color: rgba(255, 250, 240, 0.94);
+  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.2);
+}
+
+/* High-contrast dark ink on bright amber headers (CPU & warn state) */
+.accent-cpu:not(.is-critical) .retro-card-title,
+.retro-card.is-warn .retro-card-title {
+  color: #1c1a17;
+  text-shadow: none;
+}
+
+.accent-cpu:not(.is-critical) .retro-card-note,
+.retro-card.is-warn .retro-card-note {
+  color: rgba(28, 26, 23, 0.85);
+  text-shadow: none;
+}
+
+/* ---------------- Big Value & Footer ---------------- */
+
+.bigvalue-number {
+  font-weight: 700;
+  color: #1c1a17;
+  letter-spacing: -1.5px;
+  line-height: 0.96;
+}
+
+.bigvalue-unit {
+  font-weight: 700;
+  color: #6b645a;
+  line-height: 1.0;
+}
+
+.widget-footer {
+  font-weight: 600;
+  color: #4b4640;
+}
+
+/* ---------------- Stat Boxes (Concentric Inner Surface) ---------------- */
+
+.stat-box {
+  background-color: #f6efdd;
+  border: 2px solid #1c1a17;
+  border-radius: 8px;
+}
+
+.temp-stat-value,
+.linear-stat-value,
+.wakatime-stat-value,
+.sentry-stat-value {
+  font-weight: 700;
+  color: #1c1a17;
+  line-height: 1.0;
+}
+
+.stat-label {
+  font-weight: 700;
+  color: #6b645a;
+}
+
+/* ---------------- AI Usage (Claude / Antigravity / Dual) ---------------- */
+
+.usage-label {
+  font-weight: 700;
+  color: #6b645a;
+}
+
+.usage-value {
+  font-weight: 700;
+  color: #1c1a17;
+  line-height: 1.0;
+}
+
+.usage-reset {
+  font-weight: 600;
+  color: #4b4640;
+}
+
+.ai-dual-head {
+  font-weight: 700;
+  color: #1c1a17;
+  line-height: 1.0;
+}
+
+.ai-dual-sub {
+  font-weight: 600;
+  color: #6b645a;
+  line-height: 1.0;
+}
+
+.ai-dual-divider {
+  background-color: #1c1a17;
+  min-width: 2px;
+}
+
+.ai-dual-label {
+  font-weight: 700;
+  color: #6b645a;
+}
+
+.ai-dual-value {
+  font-weight: 700;
+  color: #1c1a17;
+  line-height: 1.0;
+}
+
+.ai-dual-reset {
+  font-weight: 600;
+  color: #4b4640;
+}
+
+/* ---------------- Linear Page ---------------- */
+
+.linear-item {
+  background-color: #fffaf0;
+  border: 2px solid #1c1a17;
+  border-radius: 8px;
+}
+
+.linear-item-title {
+  font-weight: 700;
+  color: #1c1a17;
+}
+
+.linear-item-id {
+  font-weight: 700;
+  color: #6b645a;
+}
+
+.linear-item-state {
+  border: 2px solid #1c1a17;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #1c1a17;
+  background-color: #f6efdd;
+}
+
+.priority-urgent {
+  background-color: #d64545;
+  border: 2px solid #1c1a17;
+  border-radius: 4px;
+  color: #fffaf0;
+  font-weight: 700;
+}
+
+.priority-bar {
+  background-color: #f6efdd;
+  border: 1.5px solid #1c1a17;
+  border-radius: 2px;
+}
+
+.priority-bar.is-filled {
+  background-color: #2f9e8f;
+}
+
+/* ---------------- WakaTime Page ---------------- */
+
+.wakatime-section-title {
+  font-weight: 700;
+  color: #6b645a;
+}
+
+.wakatime-project {
+  background-color: #fffaf0;
+  border: 2px solid #1c1a17;
+  border-radius: 8px;
+}
+
+.wakatime-project-name {
+  font-weight: 700;
+  color: #1c1a17;
+}
+
+.wakatime-project-pct {
+  font-weight: 700;
+  color: #3f7f5f;
+}
+
+/* ---------------- Sentry Page ---------------- */
+
+.sentry-item {
+  background-color: #fffaf0;
+  border: 2px solid #1c1a17;
+  border-radius: 8px;
+}
+
+.sentry-item-title {
+  font-weight: 700;
+  color: #1c1a17;
+}
+
+.sentry-item-id {
+  font-weight: 700;
+  color: #6b645a;
+}
+
+.sentry-level {
+  border-radius: 6px;
+  border: 2px solid #1c1a17;
+  font-weight: 700;
+  color: #fffaf0;
+  background-color: #6b645a;
+}
+
+.sentry-level-error,
+.sentry-level-fatal {
+  background-color: #d64545;
+  border-color: #1c1a17;
+}
+
+.sentry-level-warning {
+  background-color: #e8a33d;
+  border-color: #1c1a17;
+  color: #1c1a17;
+}
+
+.empty-state {
+  font-weight: 600;
+  color: #6b645a;
+}
+
+/* ================================================================
+   NIGHT THEME (.theme-night) — Warm dark obsidian with crisp contrast
+   ================================================================ */
+
+window.hud-window.theme-night,
+window.hud-window.theme-night .hud-page-grid {
+  background-color: #161511;
+  color: #f0e8d5;
+}
+
+window.hud-window.theme-night .hud-page-grid {
+  background-image: radial-gradient(rgba(240, 232, 213, 0.08) 1px, transparent 1px);
+}
+
+window.hud-window.theme-night .hud-topbar {
+  background-color: #211f19;
+  border-bottom-color: #dfd6c0;
+}
+
+window.hud-window.theme-night .hud-pause-badge {
+  background-color: #f0e8d5;
+  color: #161511;
+}
+
+window.hud-window.theme-night .hud-brand-title,
+window.hud-window.theme-night .hud-clock-time,
+window.hud-window.theme-night .bigvalue-number,
+window.hud-window.theme-night .temp-stat-value,
+window.hud-window.theme-night .usage-value,
+window.hud-window.theme-night .ai-dual-head,
+window.hud-window.theme-night .ai-dual-value,
+window.hud-window.theme-night .linear-stat-value,
+window.hud-window.theme-night .linear-item-title,
+window.hud-window.theme-night .linear-item-state,
+window.hud-window.theme-night .wakatime-stat-value,
+window.hud-window.theme-night .wakatime-project-name,
+window.hud-window.theme-night .sentry-stat-value,
+window.hud-window.theme-night .sentry-item-title {
+  color: #f0e8d5;
+}
+
+window.hud-window.theme-night .hud-clock-date,
+window.hud-window.theme-night .bigvalue-unit,
+window.hud-window.theme-night .stat-label,
+window.hud-window.theme-night .usage-label,
+window.hud-window.theme-night .ai-dual-sub,
+window.hud-window.theme-night .ai-dual-label,
+window.hud-window.theme-night .linear-item-id,
+window.hud-window.theme-night .wakatime-section-title,
+window.hud-window.theme-night .sentry-item-id,
+window.hud-window.theme-night .empty-state {
+  color: #afa694;
+}
+
+window.hud-window.theme-night .wakatime-project-pct {
+  color: #7ccca3;
+}
+
+window.hud-window.theme-night .widget-footer,
+window.hud-window.theme-night .usage-reset,
+window.hud-window.theme-night .ai-dual-reset {
+  color: #d6ceb8;
+}
+
+window.hud-window.theme-night .ai-dual-divider {
+  background-color: #dfd6c0;
+}
+
+window.hud-window.theme-night .retro-card {
+  background-color: #211f19;
+  border-color: #dfd6c0;
+  box-shadow: 4px 4px 0px 0px #090806;
+}
+
+window.hud-window.theme-night .retro-card.is-critical {
+  border-color: #d64545;
+  box-shadow: 4px 4px 0px 0px #591616;
+}
+
+window.hud-window.theme-night .retro-card-head {
+  border-bottom-color: #dfd6c0;
+}
+
+window.hud-window.theme-night .stat-box,
+window.hud-window.theme-night .linear-item-state,
+window.hud-window.theme-night .priority-bar {
+  background-color: #161511;
+  border-color: #dfd6c0;
+}
+
+window.hud-window.theme-night .linear-item,
+window.hud-window.theme-night .wakatime-project,
+window.hud-window.theme-night .sentry-item {
+  background-color: #28251e;
+  border-color: #dfd6c0;
+}
+
+window.hud-window.theme-night .sentry-level {
+  border-color: #dfd6c0;
+}

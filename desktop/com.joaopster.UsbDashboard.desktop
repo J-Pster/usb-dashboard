@@ -1,0 +1,20 @@
+[Desktop Entry]
+Name=System HUD
+GenericName=Secondary Display HUD
+Comment=Painel retrô de monitoramento na telinha secundária (CPU, RAM, GPU, Claude, Linear, WakaTime e Sentry)
+Exec=usb-dashboard
+Icon=com.joaopster.UsbDashboard
+Terminal=false
+Type=Application
+Categories=System;Monitor;
+Keywords=system;hud;usb-dashboard;dashboard;monitor;cpu;gpu;ram;linear;wakatime;sentry;
+StartupWMClass=com.joaopster.UsbDashboard
+Actions=Settings;Windowed;
+
+[Desktop Action Settings]
+Name=Abrir Configurações
+Exec=usb-dashboard-settings
+
+[Desktop Action Windowed]
+Name=Abrir em Modo Janela
+Exec=usb-dashboard --windowed

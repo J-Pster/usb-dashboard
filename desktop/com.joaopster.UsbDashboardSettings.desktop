@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=System HUD Config
+GenericName=Configurações do System HUD
+Comment=Configurar monitor, tema, sensores, integrações e inicialização do System HUD
+Exec=usb-dashboard-settings
+Icon=com.joaopster.UsbDashboardSettings
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;
+Keywords=system;hud;config;usb-dashboard;settings;configuracoes;monitor;sensores;linear;wakatime;sentry;
+StartupWMClass=com.joaopster.UsbDashboardSettings
+Actions=OpenHud;
+
+[Desktop Action OpenHud]
+Name=Abrir System HUD
+Exec=usb-dashboard

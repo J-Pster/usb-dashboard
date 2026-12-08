@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Locate app directory (supports both installed ~/.local/share/usb-dashboard-app and repo checkout)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -d "$SCRIPT_DIR/../usb_dashboard" ]]; then
+  APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+elif [[ -d "$HOME/.local/share/usb-dashboard-app/usb_dashboard" ]]; then
+  APP_DIR="$HOME/.local/share/usb-dashboard-app"
+else
+  echo "Error: usb_dashboard package not found. Run ./install.sh first." >&2
+  exit 1
+fi
+
+export PYTHONPATH="$APP_DIR${PYTHONPATH:+:$PYTHONPATH}"
+# Keep HUD lightweight with zero NVIDIA VRAM allocation unless user overrides GSK_RENDERER
+if [[ "${1:-}" != "--settings" ]]; then
+  export GSK_RENDERER="${GSK_RENDERER:-cairo}"
+fi
+exec /usr/bin/python3 -m usb_dashboard.cli "$@"
